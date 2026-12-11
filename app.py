@@ -88,21 +88,6 @@ def write_audit(action, entity_type, entity_id=None, details=""):
         app.logger.exception("Audit log write failed")
 
 
-class AuditLog(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    action = db.Column(db.String(80), nullable=False, index=True)
-    target = db.Column(db.String(180), nullable=False, default='-')
-    details = db.Column(db.String(1000), nullable=False, default='')
-    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
-
-
-def write_audit(action, target='-', details=''):
-    try:
-        db.session.add(AuditLog(action=action[:80], target=str(target)[:180], details=str(details)[:1000]))
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        app.logger.exception('Audit log write failed')
 
 
 def owner_required(fn):
@@ -354,13 +339,6 @@ def admin_product_delete(product_id):
         write_audit("product_deleted", "product", product_id, f"SKU={deleted_sku}")
         flash("محصول حذف شد.", "success")
     return redirect(url_for("admin_products"))
-
-
-@app.get("/admin/logs")
-@owner_required
-def admin_logs():
-    logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(300).all()
-    return render_template("admin_logs.html", logs=logs)
 
 
 @app.get("/admin/orders")
