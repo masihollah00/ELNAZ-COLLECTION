@@ -51,7 +51,7 @@ function toggleCompare(id){if(state.compare.includes(id))state.compare=state.com
 function addToCart(id,options={}){
   const product=state.products.find(p=>p.id===id);if(!product)return;
   const row=state.cart.find(x=>x.product_id===id&&x.size===(options.size||"")&&x.color===(options.color||""));
-  if(row){if(row.quantity<20)row.quantity++}else state.cart.push({product_id:id,title:product.title,price_toman:product.price_toman,quantity:1,size:options.size||"",color:options.color||""});
+  if(row){if(row.quantity>=Math.min(20,product.stock_quantity)){alert("تعداد درخواستی از موجودی فعلی بیشتر است.");return}row.quantity++}else state.cart.push({product_id:id,title:product.title,price_toman:product.price_toman,quantity:1,size:options.size||"",color:options.color||""});
   saveCart();openCart();
 }
 async function openProduct(id){
@@ -72,7 +72,7 @@ async function openProduct(id){
       if(sizes.length&&!size){$("detailError").textContent="لطفاً سایز را انتخاب کنید.";return}
       if(colors.length&&!color){$("detailError").textContent="لطفاً رنگ را انتخاب کنید.";return}
       const existing=state.cart.find(x=>x.product_id===p.id&&x.size===size&&x.color===color);
-      if(existing&&existing.quantity>=20){$("detailError").textContent="حداکثر تعداد قابل افزودن ۲۰ عدد است.";return}
+      if(existing&&existing.quantity>=Math.min(20,p.stock_quantity)){$("detailError").textContent="تعداد درخواستی از موجودی فعلی بیشتر است.";return}
       const productInList=state.products.find(x=>x.id===p.id)||p;
       if(!state.products.some(x=>x.id===p.id))state.products.push(productInList);
       addToCart(p.id,{size,color});dialog.close();
@@ -88,7 +88,7 @@ function renderCart(){
 function changeQuantity(id,action,size="",color=""){
   const item=state.cart.find(x=>x.product_id===id&&x.size===(size||"")&&x.color===(color||""));if(!item)return;
   if(action==="remove"||action==="minus"&&item.quantity===1)state.cart=state.cart.filter(x=>x!==item);
-  else if(action==="plus"&&item.quantity<20)item.quantity++;else if(action==="minus")item.quantity--;
+  else if(action==="plus"){const product=state.products.find(x=>x.id===id);if(product&&item.quantity<Math.min(20,product.stock_quantity))item.quantity++;else return}else if(action==="minus")item.quantity--;
   saveCart();
 }
 function openCart(){$("cartDrawer").classList.add("open");$("drawerBackdrop").classList.add("open");$("cartDrawer").setAttribute("aria-hidden","false")}
