@@ -18,6 +18,7 @@ Premium Persian RTL fashion-commerce platform for women's, men's and children's 
 - Browser-local favorites list; no customer account or SMS dependency.
 - Server-side validation of selected product variants during order requests; selected size/color are stored in the order snapshot.
 - Order listing and status workflow with stock restoration on cancellation.
+- Customer order tracking by order number plus matching contact phone; the public response reveals status and totals only.
 - Basic robots.txt and sitemap.xml endpoints.
 - No SMS provider or SMS feature is included.
 
