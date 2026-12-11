@@ -393,7 +393,7 @@ def sitemap():
     root = request.url_root.rstrip("/")
     xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + root + '/</loc></url></urlset>'
     return Response(xml, mimetype="application/xml")
-\n
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
