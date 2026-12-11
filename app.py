@@ -11,7 +11,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_migrate import Migrate
-from sqlalchemy import or_
+from sqlalchemy import or_, text
 
 app = Flask(__name__)
 app.config.update(
@@ -205,7 +205,7 @@ def home():
 @app.get("/health")
 def health():
     try:
-        db.session.execute(db.text("SELECT 1"))
+        db.session.execute(text("SELECT 1"))
         return jsonify({"status": "ok", "database": "ok", "service": "elnaz-collection"}), 200
     except Exception:
         db.session.rollback()
