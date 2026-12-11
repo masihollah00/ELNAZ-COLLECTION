@@ -19,7 +19,7 @@ from sqlalchemy import or_, text
 
 app = Flask(__name__)
 app.config.update(
-    SECRET_KEY=os.environ.get("SECRET_KEY") or "local-development-key-change-me",
+    SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
@@ -379,7 +379,7 @@ def create_order():
             products_by_id[product_id][0].stock_quantity -= requested_quantity
 
         order = Order(
-            order_number="ELN-" + secrets.token_hex(4).upper(),
+            order_number="ELN-" + secrets.token_hex(8).upper(),
             customer_name=customer_name, phone=phone,
             province=province, city=city, address=address,
             postal_code=postal_code,
