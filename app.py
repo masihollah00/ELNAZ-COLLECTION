@@ -466,8 +466,8 @@ def admin_dashboard():
         "active": Product.query.filter_by(is_active=True).count(),
         "orders": Order.query.count(),
         "pending": Order.query.filter_by(status="pending").count(),
-        "revenue": db.session.query(db.func.coalesce(db.func.sum(Order.total_toman), 0)).filter(Order.status != "cancelled").scalar(),
-        "low_stock": Product.query.filter(Product.stock_quantity <= 3).count(),
+        "order_value": db.session.query(db.func.coalesce(db.func.sum(Order.total_toman), 0)).filter(Order.status != "cancelled").scalar(),
+        "low_stock": Product.query.filter_by(is_active=True).filter(Product.stock_quantity <= 3).count(),
     }
     recent_orders = Order.query.order_by(Order.created_at.desc()).limit(8).all()
     return render_template("admin_dashboard.html", stats=stats, orders=recent_orders)
