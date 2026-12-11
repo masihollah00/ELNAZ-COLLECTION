@@ -1,1 +1,52 @@
-{% extends "admin_base.html" %}{% block title %}سفارش‌ها{% endblock %}{% block content %}<div class="page-head"><div><p class="eyebrow">ORDER MANAGEMENT</p><h1>مدیریت سفارش‌ها</h1><p class="muted">بررسی اطلاعات تحویل و تغییر وضعیت سفارش</p></div></div><div class="table-wrap"><table><thead><tr><th>کد / تاریخ</th><th>مشتری و تماس</th><th>نشانی</th><th>اقلام</th><th>مبلغ</th><th>وضعیت و عملیات</th></tr></thead><tbody>{% for o in orders %}<tr><td><b>{{o.order_number}}</b><small>{{o.created_at.strftime("%Y-%m-%d %H:%M")}}</small></td><td>{{o.customer_name}}<small>{{o.phone}}</small></td><td>{{o.province}}، {{o.city}}<small>{{o.address}}</small></td><td>{% for item in o.items_json|from_json %}<span>{{item.title}} × {{item.quantity}}{% if item.size %} · سایز {{item.size}}{% endif %}{% if item.color %} · رنگ {{item.color}}{% endif %}</span><br>{% endfor %}</td><td>{{"{:,}".format(o.total_toman)}} تومان</td><td><form method="post" action="{{url_for('admin_order_status',order_id=o.id)}}"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><select name="status">{% for key,label in order_statuses.items() %}{% if key==o.status or key in order_transitions.get(o.status,[]) %}<option value="{{key}}" {% if o.status==key %}selected{% endif %}>{{label}}</option>{% endif %}{% endfor %}</select><button class="primary">ثبت وضعیت</button></form></td></tr>{% else %}<tr><td colspan="6">سفارشی وجود ندارد.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% extends "admin_base.html" %}
+{% block title %}سفارش‌ها{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">ORDER MANAGEMENT</p><h1>مدیریت سفارش‌ها</h1><p class="muted">جست‌وجو، بررسی اطلاعات تحویل و گردش وضعیت سفارش</p></div>
+  <a class="catalog-export" href="{{url_for('admin_order_export')}}">خروجی کامل سفارش‌ها CSV ↓</a>
+</div>
+<section class="panel order-filters">
+  <form method="get">
+    <label>جست‌وجو<input name="q" value="{{search_query}}" placeholder="کد سفارش، نام یا شماره تماس"></label>
+    <label>وضعیت<select name="status"><option value="">همه وضعیت‌ها</option>{% for key,label in order_statuses.items() %}<option value="{{key}}" {% if selected_status==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
+    <button class="primary" type="submit">اعمال فیلتر</button>
+    <a href="{{url_for('admin_orders')}}">پاک‌کردن</a>
+  </form>
+</section>
+<div class="table-wrap">
+<table>
+<thead><tr><th>کد / تاریخ</th><th>مشتری و تماس</th><th>نشانی</th><th>اقلام</th><th>مبلغ</th><th>وضعیت و عملیات</th></tr></thead>
+<tbody>
+{% for o in orders %}
+<tr>
+  <td><b>{{o.order_number}}</b><small>{{o.created_at.strftime("%Y-%m-%d %H:%M")}}</small></td>
+  <td>{{o.customer_name}}<small>{{o.phone}}</small></td>
+  <td>{{o.province}}، {{o.city}}<small>{{o.address}}</small>{% if o.postal_code %}<small>کد پستی: {{o.postal_code}}</small>{% endif %}</td>
+  <td>{% for item in o.items_json|from_json %}<span>{{item.title}} × {{item.quantity}}{% if item.size %} · سایز {{item.size}}{% endif %}{% if item.color %} · رنگ {{item.color}}{% endif %}</span><br>{% endfor %}</td>
+  <td>{{"{:,}".format(o.total_toman)}} تومان</td>
+  <td>
+    <form method="post" action="{{url_for('admin_order_status',order_id=o.id)}}">
+      <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+      <select name="status">
+        {% for key,label in order_statuses.items() %}
+          {% if key==o.status or key in order_transitions.get(o.status,[]) %}
+          <option value="{{key}}" {% if o.status==key %}selected{% endif %}>{{label}}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+      <button class="primary">ثبت وضعیت</button>
+    </form>
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="6">سفارشی مطابق فیلترهای انتخاب‌شده وجود ندارد.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<nav class="admin-pagination" aria-label="صفحه‌های سفارش‌ها">
+  {% if pagination.has_prev %}<a href="{{url_for('admin_orders',page=pagination.prev_num,q=search_query,status=selected_status)}}">← قبلی</a>{% endif %}
+  <span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} سفارش</span>
+  {% if pagination.has_next %}<a href="{{url_for('admin_orders',page=pagination.next_num,q=search_query,status=selected_status)}}">بعدی →</a>{% endif %}
+</nav>
+{% endblock %}
