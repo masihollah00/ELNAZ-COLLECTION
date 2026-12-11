@@ -62,7 +62,7 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 - Enamad, Torob feed onboarding, domain, shipping provider, payment gateway and gift-service connections require the owner's verified accounts, exact provider specifications and approvals. No unverified integration is represented as active.
 - Cloudinary image upload requires the three Cloudinary environment variables above. URL-based gallery images must use HTTPS.
 - The current order form is an order request flow, not a paid checkout.
-- Regression tests cover product details, variant validation, stock reservation, and private order tracking; GitHub Actions runs them on pushes and pull requests.
+- Regression tests cover product details, variant validation, stock reservation, and private order tracking; A GitHub Actions workflow is configured to compile the Python files and run them on pushes and pull requests.
 - Before public launch, configure persistent rate-limit storage, managed database backups, deployment monitoring, owner-approved delivery/returns wording, a security review, and verified product content.
 - Database migrations are versioned in `migrations/`; create future revisions with `flask --app app db migrate -m "describe change"` and apply with `flask --app app db upgrade`.
 - No fake inventory is seeded. Add only real, approved products.
