@@ -1,4 +1,6 @@
+import csv
 import hmac
+import io
 import json
 import os
 import secrets
@@ -534,6 +536,91 @@ def admin_product_save():
         db.session.rollback()
         app.logger.exception("Product save failed")
         flash("ذخیره محصول انجام نشد؛ شناسه کالا، نشانی یکتا و تنظیمات فضای تصاویر را بررسی کنید.", "error")
+    return redirect(url_for("admin_products"))
+
+
+@app.post("/admin/products/import")
+@owner_required
+def admin_product_import():
+    uploaded = request.files.get("products_csv")
+    if not uploaded or not uploaded.filename.lower().endswith(".csv"):
+        flash("فایل CSV معتبر انتخاب کنید.", "error")
+        return redirect(url_for("admin_products"))
+    raw = uploaded.stream.read(10 * 1024 * 1024 + 1)
+    if len(raw) > 10 * 1024 * 1024:
+        flash("حجم فایل CSV باید کمتر از ۱۰ مگابایت باشد.", "error")
+        return redirect(url_for("admin_products"))
+    try:
+        text_data = raw.decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(text_data))
+        required_columns = {"title", "sku", "category", "price_toman", "stock_quantity"}
+        if not reader.fieldnames or not required_columns.issubset(set(reader.fieldnames)):
+            raise ValueError("ستون‌های ضروری CSV موجود نیستند.")
+        rows = list(reader)
+        if not rows or len(rows) > 2000:
+            raise ValueError("فایل باید بین ۱ تا ۲۰۰۰ ردیف محصول داشته باشد.")
+        prepared, seen_skus = [], set()
+        for index, row in enumerate(rows, start=2):
+            sku = str(row.get("sku", "")).strip().upper()[:80]
+            title = str(row.get("title", "")).strip()[:220]
+            category = str(row.get("category", "")).strip().lower()
+            price = int(str(row.get("price_toman", "")).strip())
+            stock = int(str(row.get("stock_quantity", "0") or "0").strip())
+            compare_raw = str(row.get("compare_at_toman", "") or "").strip()
+            compare = int(compare_raw) if compare_raw else None
+            if not sku or not title or category not in {"women", "men", "kids"} or price < 0 or stock < 0:
+                raise ValueError(f"اطلاعات ردیف {index} معتبر نیست.")
+            if sku in seen_skus:
+                raise ValueError(f"شناسه کالا در ردیف {index} تکراری است.")
+            seen_skus.add(sku)
+            if compare is not None and compare < price:
+                raise ValueError(f"قیمت قبل از تخفیف در ردیف {index} نامعتبر است.")
+            slug = str(row.get("slug", "")).strip()[:180] or sku.lower().replace(" ", "-")
+            image_url = valid_public_image_url(row.get("image_url", ""))
+            gallery = []
+            for item in str(row.get("gallery_urls", "")).split("|"):
+                if item.strip():
+                    gallery.append(valid_public_image_url(item.strip()))
+            if image_url and image_url not in gallery:
+                gallery.insert(0, image_url)
+            sizes = list(dict.fromkeys(x.strip()[:30] for x in str(row.get("sizes", "")).split(",") if x.strip()))[:40]
+            colors = list(dict.fromkeys(x.strip()[:40] for x in str(row.get("colors", "")).split(",") if x.strip()))[:40]
+            active = str(row.get("is_active", "")).strip().lower() in {"1", "true", "yes", "on"}
+            featured = str(row.get("is_featured", "")).strip().lower() in {"1", "true", "yes", "on"}
+            prepared.append({
+                "sku": sku, "title": title, "category": category, "price": price,
+                "stock": stock, "compare": compare, "slug": slug,
+                "image_url": image_url, "gallery": gallery[:12],
+                "description": str(row.get("description", "")).strip()[:10000],
+                "sizes": sizes, "colors": colors, "active": active, "featured": featured
+            })
+        for item in prepared:
+            product = Product.query.filter_by(sku=item["sku"]).first()
+            if product is None:
+                product = Product(sku=item["sku"])
+            product.title = item["title"]
+            product.category = item["category"]
+            product.price_toman = item["price"]
+            product.stock_quantity = item["stock"]
+            product.compare_at_toman = item["compare"]
+            product.slug = item["slug"]
+            product.image_url = item["image_url"] or (item["gallery"][0] if item["gallery"] else None)
+            product.gallery_json = json.dumps(item["gallery"], ensure_ascii=False)
+            product.description = item["description"]
+            product.variants_json = json.dumps({"sizes": item["sizes"], "colors": item["colors"]}, ensure_ascii=False)
+            product.is_active = item["active"]
+            product.is_featured = item["featured"]
+            db.session.add(product)
+        db.session.commit()
+        write_audit("products_imported", "catalog", details=f"{len(prepared)} ردیف CSV")
+        flash(f"درون‌ریزی {len(prepared)} محصول با موفقیت انجام شد.", "success")
+    except (UnicodeDecodeError, csv.Error, ValueError, TypeError) as exc:
+        db.session.rollback()
+        flash(str(exc) or "ساختار فایل CSV معتبر نیست.", "error")
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Bulk product import failed")
+        flash("درون‌ریزی انجام نشد؛ تکراری نبودن SKU و نشانی یکتا را بررسی کنید.", "error")
     return redirect(url_for("admin_products"))
 
 
