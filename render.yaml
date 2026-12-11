@@ -26,6 +26,20 @@ services:
         sync: false
       - key: RATELIMIT_STORAGE_URI
         sync: false
+      - key: SHIPPING_FLAT_TOMAN
+        value: "0"
+      - key: FREE_SHIPPING_THRESHOLD_TOMAN
+        value: "0"
+      - key: PAYMENT_PROVIDER
+        sync: false
+      - key: PAYMENT_MERCHANT_ID
+        sync: false
+      - key: SHIPPING_PROVIDER
+        sync: false
+      - key: SHIPPING_API_TOKEN
+        sync: false
+      - key: ENAMAD_WIDGET_CODE
+        sync: false
 
 databases:
   - name: elnaz-collection-db
