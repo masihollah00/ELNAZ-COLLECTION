@@ -695,8 +695,44 @@ def admin_product_delete(product_id):
 @app.get("/admin/orders")
 @owner_required
 def admin_orders():
-    orders = Order.query.order_by(Order.created_at.desc()).limit(500).all()
-    return render_template("admin_orders.html", orders=orders)
+    q = request.args.get("q", "").strip()[:100]
+    status = request.args.get("status", "").strip()
+    query = Order.query
+    if q:
+        term = f"%{q}%"
+        query = query.filter(or_(Order.order_number.ilike(term), Order.customer_name.ilike(term), Order.phone.ilike(term)))
+    if status in ORDER_STATUSES:
+        query = query.filter_by(status=status)
+    pagination = query.order_by(Order.created_at.desc()).paginate(
+        page=max(1, request.args.get("page", 1, type=int)), per_page=50, error_out=False
+    )
+    return render_template("admin_orders.html", orders=pagination.items,
+                           pagination=pagination, search_query=q, selected_status=status)
+
+
+@app.get("/admin/orders/export.csv")
+@owner_required
+def admin_order_export():
+    from flask import Response
+    output = io.StringIO()
+    output.write("\\ufeff")
+    writer = csv.writer(output)
+    writer.writerow(["order_number", "created_at", "customer_name", "phone", "province",
+                     "city", "address", "postal_code", "items", "total_toman", "status"])
+    for order in Order.query.order_by(Order.created_at.desc()).yield_per(500):
+        try:
+            items = json.loads(order.items_json or "[]")
+        except (TypeError, ValueError):
+            items = []
+        summary = " | ".join(
+            f"{item.get('title','')} x{item.get('quantity',0)} / {item.get('size','')} / {item.get('color','')}"
+            for item in items if isinstance(item, dict)
+        )
+        writer.writerow([order.order_number, order.created_at.isoformat(), order.customer_name,
+                         order.phone, order.province, order.city, order.address, order.postal_code,
+                         summary, order.total_toman, ORDER_STATUSES.get(order.status, order.status)])
+    return Response(output.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=elnaz-orders.csv"})
 
 
 @app.post("/admin/orders/<int:order_id>/status")
