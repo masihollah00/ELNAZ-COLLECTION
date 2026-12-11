@@ -891,16 +891,23 @@ def admin_coupon_save():
         max_uses_raw = request.form.get("max_uses", "").strip()
         max_uses = int(max_uses_raw) if max_uses_raw else None
         per_phone = int(request.form.get("per_phone_limit", "1") or "1")
+        starts_raw = request.form.get("starts_at", "").strip()
+        expires_raw = request.form.get("expires_at", "").strip()
+        starts_at = datetime.fromisoformat(starts_raw) if starts_raw else None
+        expires_at = datetime.fromisoformat(expires_raw) if expires_raw else None
+        if starts_at and expires_at and starts_at >= expires_at:
+            raise ValueError("پایان اعتبار باید بعد از زمان شروع باشد.")
         if not re.fullmatch(r"[A-Z0-9_-]{3,40}", code):
             raise ValueError("کد باید ۳ تا ۴۰ نویسه و فقط شامل حروف انگلیسی، عدد، خط تیره یا زیرخط باشد.")
         if discount_type not in {"percent", "fixed"} or value <= 0 or (discount_type == "percent" and value > 100):
             raise ValueError("مقدار تخفیف معتبر نیست.")
-        if min(minimum, maximum or 0, max_uses or 1) < 0 or per_phone < 1:
+        if minimum < 0 or (maximum is not None and maximum < 0) or (max_uses is not None and max_uses < 1) or per_phone < 1:
             raise ValueError("محدودیت‌های کد تخفیف معتبر نیست.")
         coupon = Coupon.query.filter_by(code=code).first() or Coupon(code=code)
         coupon.discount_type, coupon.discount_value = discount_type, value
         coupon.minimum_subtotal_toman, coupon.maximum_discount_toman = minimum, maximum
         coupon.max_uses, coupon.per_phone_limit = max_uses, per_phone
+        coupon.starts_at, coupon.expires_at = starts_at, expires_at
         coupon.is_active = request.form.get("is_active") == "on"
         db.session.add(coupon)
         db.session.commit()
