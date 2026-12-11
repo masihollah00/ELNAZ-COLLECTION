@@ -241,7 +241,9 @@ def admin_products():
         term = f"%{q[:100]}%"
         query = query.filter(or_(Product.title.ilike(term), Product.sku.ilike(term)))
     items = query.order_by(Product.created_at.desc()).limit(300).all()
-    return render_template("admin_products.html", products=items)
+    edit_id = request.args.get("edit", type=int)
+    editing = db.session.get(Product, edit_id) if edit_id else None
+    return render_template("admin_products.html", products=items, editing=editing)
 
 
 @app.post("/admin/products/save")
@@ -311,6 +313,9 @@ def admin_order_status(order_id):
     new_status = request.form.get("status", "")
     if new_status not in ORDER_STATUSES:
         abort(400)
+    if order.status == "cancelled" and new_status != "cancelled":
+        flash("سفارش لغوشده قفل است تا موجودی دوباره بازگردانده نشود.", "error")
+        return redirect(url_for("admin_orders"))
     if order.status != "cancelled" and new_status == "cancelled":
         for row in json.loads(order.items_json):
             product = db.session.get(Product, row["product_id"])
