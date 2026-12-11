@@ -857,7 +857,7 @@ def admin_order_status(order_id):
     if new_status == "delivered" and not order.points_awarded:
         account = LoyaltyAccount.query.filter_by(phone=order.phone).with_for_update().first()
         if account is None:
-            account = LoyaltyAccount(phone=order.phone, customer_name=order.customer_name)
+            account = LoyaltyAccount(phone=order.phone, customer_name=order.customer_name, points=0, lifetime_points=0)
             db.session.add(account)
         earned = max(0, int(order.total_toman // 10000))
         account.customer_name = order.customer_name
