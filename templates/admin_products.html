@@ -21,6 +21,18 @@
 <label class="check"><input type="checkbox" name="is_featured" {% if editing and editing.is_featured %}checked{% endif %}> محصول ویژه</label>
 <button class="primary wide" type="submit">ذخیره محصول</button>{% if editing %}<a class="wide" href="{{url_for('admin_products')}}">انصراف از ویرایش</a>{% endif %}
 </form></section>
+<section class="panel catalog-tools">
+  <h2>درون‌ریزی و خروجی کاتالوگ</h2>
+  <p class="muted">برای افزودن یا به‌روزرسانی گروهی تا ۲۰۰۰ محصول، فایل CSV را طبق الگوی نمونه آماده کنید. کالاهای دارای SKU یکسان به‌روزرسانی می‌شوند؛ کالاهای جدید ایجاد می‌شوند.</p>
+  <form method="post" enctype="multipart/form-data" action="{{url_for('admin_product_import')}}" class="catalog-import-form">
+    <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+    <input type="file" name="products_csv" accept=".csv,text/csv" required>
+    <button class="primary" type="submit">درون‌ریزی CSV</button>
+    <a class="catalog-export" href="{{url_for('admin_product_export')}}">دریافت خروجی کامل CSV ↓</a>
+    <a class="catalog-export" href="{{url_for('static',filename='products-import-template.csv')}}">دریافت الگوی CSV ↓</a>
+  </form>
+  <small>دسته‌ها: women، men، kids · ستون‌های اصلی: title، sku، category، price_toman، stock_quantity</small>
+</section>
 <div class="section-head"><h2>فهرست محصولات</h2><form method="get"><input name="q" value="{{request.args.get('q','')}}" placeholder="نام یا SKU"><button>جست‌وجو</button></form></div>
 <div class="table-wrap"><table><thead><tr><th>محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
 {% for p in products %}<tr><td><b>{{p.title}}</b><small>{{p.sku}}</small></td><td>{{{'women':'زنانه','men':'مردانه','kids':'بچگانه'}.get(p.category,p.category)}}</td><td>{{"{:,}".format(p.price_toman)}} تومان</td><td>{{p.stock_quantity}}</td><td>{{'منتشر' if p.is_active else 'پیش‌نویس'}}</td><td><a href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a> <form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger">بایگانی</button></form></td></tr>{% else %}<tr><td colspan="6">محصولی ثبت نشده است.</td></tr>{% endfor %}
