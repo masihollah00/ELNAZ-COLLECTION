@@ -158,7 +158,37 @@ class Order(db.Model):
     items_json = db.Column(db.Text, nullable=False)
     total_toman = db.Column(db.BigInteger, nullable=False)
     status = db.Column(db.String(30), nullable=False, default="pending")
+    coupon_code = db.Column(db.String(40))
+    subtotal_toman = db.Column(db.BigInteger, nullable=False, default=0)
+    discount_toman = db.Column(db.BigInteger, nullable=False, default=0)
+    shipping_toman = db.Column(db.BigInteger, nullable=False, default=0)
+    points_awarded = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class Coupon(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(40), unique=True, nullable=False, index=True)
+    discount_type = db.Column(db.String(10), nullable=False, default="percent")
+    discount_value = db.Column(db.BigInteger, nullable=False)
+    minimum_subtotal_toman = db.Column(db.BigInteger, nullable=False, default=0)
+    maximum_discount_toman = db.Column(db.BigInteger)
+    max_uses = db.Column(db.Integer)
+    per_phone_limit = db.Column(db.Integer, nullable=False, default=1)
+    used_count = db.Column(db.Integer, nullable=False, default=0)
+    starts_at = db.Column(db.DateTime)
+    expires_at = db.Column(db.DateTime)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class LoyaltyAccount(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    phone = db.Column(db.String(20), unique=True, nullable=False, index=True)
+    customer_name = db.Column(db.String(120), nullable=False, default="")
+    points = db.Column(db.Integer, nullable=False, default=0)
+    lifetime_points = db.Column(db.Integer, nullable=False, default=0)
+    updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
 class AuditLog(db.Model):
@@ -395,8 +425,47 @@ def create_order():
             })
             total += product.price_toman * quantity
 
+        subtotal = total
+        coupon_code = str(data.get("coupon_code", "")).strip().upper()[:40]
+        discount = 0
+        coupon = None
+        if coupon_code:
+            coupon = Coupon.query.filter_by(code=coupon_code).with_for_update().first()
+            now = datetime.now(timezone.utc)
+            if not coupon or not coupon.is_active:
+                db.session.rollback()
+                return jsonify({"error": "کد تخفیف معتبر یا فعال نیست."}), 400
+            starts = coupon.starts_at.replace(tzinfo=timezone.utc) if coupon.starts_at and coupon.starts_at.tzinfo is None else coupon.starts_at
+            expires = coupon.expires_at.replace(tzinfo=timezone.utc) if coupon.expires_at and coupon.expires_at.tzinfo is None else coupon.expires_at
+            if (starts and now < starts) or (expires and now > expires):
+                db.session.rollback()
+                return jsonify({"error": "زمان استفاده از این کد تخفیف معتبر نیست."}), 400
+            if subtotal < coupon.minimum_subtotal_toman:
+                db.session.rollback()
+                return jsonify({"error": "مبلغ سبد خرید به حداقل لازم برای این کد تخفیف نرسیده است."}), 400
+            if coupon.max_uses is not None and coupon.used_count >= coupon.max_uses:
+                db.session.rollback()
+                return jsonify({"error": "ظرفیت استفاده از این کد تخفیف تکمیل شده است."}), 400
+            prior_uses = Order.query.filter_by(coupon_code=coupon_code, phone=phone).filter(Order.status != "cancelled").count()
+            if prior_uses >= max(1, coupon.per_phone_limit):
+                db.session.rollback()
+                return jsonify({"error": "سقف استفاده از این کد برای این شماره تماس تکمیل شده است."}), 400
+            if coupon.discount_type == "percent":
+                discount = subtotal * min(100, coupon.discount_value) // 100
+            else:
+                discount = min(subtotal, coupon.discount_value)
+            if coupon.maximum_discount_toman is not None:
+                discount = min(discount, coupon.maximum_discount_toman)
+            discount = max(0, min(subtotal, discount))
+        flat_shipping = max(0, int(os.environ.get("SHIPPING_FLAT_TOMAN", "0") or "0"))
+        free_shipping_threshold = max(0, int(os.environ.get("FREE_SHIPPING_THRESHOLD_TOMAN", "0") or "0"))
+        shipping = flat_shipping if flat_shipping and (not free_shipping_threshold or subtotal < free_shipping_threshold) else 0
+        total = subtotal - discount + shipping
+
         for product_id, requested_quantity in product_totals.items():
             products_by_id[product_id][0].stock_quantity -= requested_quantity
+        if coupon:
+            coupon.used_count += 1
 
         order = Order(
             order_number="ELN-" + secrets.token_hex(8).upper(),
@@ -404,7 +473,8 @@ def create_order():
             province=province, city=city, address=address,
             postal_code=postal_code,
             items_json=json.dumps(normalized, ensure_ascii=False),
-            total_toman=total
+            total_toman=total, coupon_code=coupon_code or None,
+            subtotal_toman=subtotal, discount_toman=discount, shipping_toman=shipping
         )
         db.session.add(order)
         db.session.commit()
@@ -419,7 +489,8 @@ def create_order():
     write_audit("order_created", "order", order.id, f"شماره سفارش {order.order_number}")
     return jsonify({
         "order_number": order.order_number, "status": order.status,
-        "total_toman": total, "message": "درخواست سفارش ثبت شد."
+        "total_toman": total, "subtotal_toman": subtotal, "discount_toman": discount,
+        "shipping_toman": shipping, "message": "درخواست سفارش ثبت شد."
     }), 201
 
 
@@ -439,7 +510,9 @@ def track_order():
         "status": order.status,
         "status_label": ORDER_STATUSES.get(order.status, "در حال بررسی"),
         "created_at": order.created_at.isoformat(),
-        "total_toman": order.total_toman
+        "total_toman": order.total_toman,
+        "loyalty_points": (LoyaltyAccount.query.filter_by(phone=phone).first().points
+                           if LoyaltyAccount.query.filter_by(phone=phone).first() else 0)
     })
 
 
@@ -777,13 +850,112 @@ def admin_order_status(order_id):
                 product.stock_quantity += int(row["quantity"])
     old_status = order.status
     order.status = new_status
+    if new_status == "cancelled" and order.coupon_code:
+        used_coupon = Coupon.query.filter_by(code=order.coupon_code).with_for_update().first()
+        if used_coupon and used_coupon.used_count > 0:
+            used_coupon.used_count -= 1
+    if new_status == "delivered" and not order.points_awarded:
+        account = LoyaltyAccount.query.filter_by(phone=order.phone).with_for_update().first()
+        if account is None:
+            account = LoyaltyAccount(phone=order.phone, customer_name=order.customer_name)
+            db.session.add(account)
+        earned = max(0, int(order.total_toman // 10000))
+        account.customer_name = order.customer_name
+        account.points += earned
+        account.lifetime_points += earned
+        account.updated_at = datetime.now(timezone.utc)
+        order.points_awarded = True
     db.session.commit()
     write_audit("order_status_changed", "order", order.id, f"{old_status} -> {new_status}")
     flash("وضعیت سفارش به‌روزرسانی شد.", "success")
     return redirect(url_for("admin_orders"))
 
 
+@app.get("/admin/coupons")
+@owner_required
+def admin_coupons():
+    coupons = Coupon.query.order_by(Coupon.created_at.desc()).all()
+    return render_template("admin_coupons.html", coupons=coupons)
+
+
+@app.post("/admin/coupons/save")
+@owner_required
+def admin_coupon_save():
+    try:
+        code = request.form.get("code", "").strip().upper()
+        discount_type = request.form.get("discount_type", "percent")
+        value = int(request.form.get("discount_value", "0"))
+        minimum = int(request.form.get("minimum_subtotal_toman", "0") or "0")
+        maximum_raw = request.form.get("maximum_discount_toman", "").strip()
+        maximum = int(maximum_raw) if maximum_raw else None
+        max_uses_raw = request.form.get("max_uses", "").strip()
+        max_uses = int(max_uses_raw) if max_uses_raw else None
+        per_phone = int(request.form.get("per_phone_limit", "1") or "1")
+        if not re.fullmatch(r"[A-Z0-9_-]{3,40}", code):
+            raise ValueError("کد باید ۳ تا ۴۰ نویسه و فقط شامل حروف انگلیسی، عدد، خط تیره یا زیرخط باشد.")
+        if discount_type not in {"percent", "fixed"} or value <= 0 or (discount_type == "percent" and value > 100):
+            raise ValueError("مقدار تخفیف معتبر نیست.")
+        if min(minimum, maximum or 0, max_uses or 1) < 0 or per_phone < 1:
+            raise ValueError("محدودیت‌های کد تخفیف معتبر نیست.")
+        coupon = Coupon.query.filter_by(code=code).first() or Coupon(code=code)
+        coupon.discount_type, coupon.discount_value = discount_type, value
+        coupon.minimum_subtotal_toman, coupon.maximum_discount_toman = minimum, maximum
+        coupon.max_uses, coupon.per_phone_limit = max_uses, per_phone
+        coupon.is_active = request.form.get("is_active") == "on"
+        db.session.add(coupon)
+        db.session.commit()
+        write_audit("coupon_saved", "coupon", coupon.id, f"کد {code}")
+        flash("کد تخفیف ذخیره شد.", "success")
+    except (ValueError, TypeError) as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Coupon save failed")
+        flash("ذخیره کد تخفیف انجام نشد؛ کد تکراری یا اطلاعات را بررسی کنید.", "error")
+    return redirect(url_for("admin_coupons"))
+
+
+@app.post("/admin/coupons/<int:coupon_id>/toggle")
+@owner_required
+def admin_coupon_toggle(coupon_id):
+    coupon = db.session.get(Coupon, coupon_id)
+    if not coupon:
+        abort(404)
+    coupon.is_active = not coupon.is_active
+    db.session.commit()
+    write_audit("coupon_toggled", "coupon", coupon.id, f"active={coupon.is_active}")
+    flash("وضعیت کد تخفیف تغییر کرد.", "success")
+    return redirect(url_for("admin_coupons"))
+
+
+@app.get("/admin/settings")
+@owner_required
+def admin_settings():
+    settings = {
+        "Cloudinary": all(os.environ.get(key) for key in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET")),
+        "پایگاه داده": bool(os.environ.get("DATABASE_URL")),
+        "محدودسازی درخواست پایدار": bool(os.environ.get("RATELIMIT_STORAGE_URI")),
+        "درگاه پرداخت": bool(os.environ.get("PAYMENT_PROVIDER") and os.environ.get("PAYMENT_MERCHANT_ID")),
+        "سامانه ارسال": bool(os.environ.get("SHIPPING_PROVIDER") and os.environ.get("SHIPPING_API_TOKEN")),
+        "اینماد": bool(os.environ.get("ENAMAD_WIDGET_CODE")),
+        "باشگاه مشتریان": True,
+        "کد تخفیف": True,
+        "پیامک": False,
+    }
+    shipping = {
+        "flat": os.environ.get("SHIPPING_FLAT_TOMAN", "0"),
+        "free": os.environ.get("FREE_SHIPPING_THRESHOLD_TOMAN", "0"),
+        "provider": os.environ.get("SHIPPING_PROVIDER", "تنظیم نشده"),
+    }
+    return render_template("admin_settings.html", settings=settings, shipping=shipping,
+                           public_host=request.host_url.rstrip("/"))
+
+
 @app.get("/admin/audit")
+@owner_required
+def admin_audit():
+
 @owner_required
 def admin_audit():
     logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(250).all()
