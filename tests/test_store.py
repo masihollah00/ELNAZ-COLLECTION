@@ -36,6 +36,13 @@ class StoreApiTests(unittest.TestCase):
         db.drop_all()
         self.app_context.pop()
 
+    def test_health_and_security_headers(self):
+        response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["database"], "ok")
+        self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
+
     def test_product_detail_returns_variants(self):
         response = self.client.get(f"/api/v1/products/{self.product.id}")
         self.assertEqual(response.status_code, 200)
