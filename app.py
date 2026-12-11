@@ -68,7 +68,7 @@ def valid_public_image_url(value):
         return None
     parsed = urlparse(value)
     if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
-        raise ValueError("نشانی تصویر باید یک آدرس معتبر HTTP یا HTTPS باشد.")
+        raise ValueError("نشانی تصویر باید یک آدرس امن HTTPS باشد.")
     return value[:1000]
 
 
@@ -485,13 +485,19 @@ def admin_products():
     items = pagination.items
     edit_id = request.args.get("edit", type=int)
     editing = db.session.get(Product, edit_id) if edit_id else None
-    variants = json.loads(editing.variants_json or "{}") if editing else {}
+    try:
+        variants = json.loads(editing.variants_json or "{}") if editing else {}
+    except (TypeError, ValueError):
+        variants = {}
+    if not isinstance(variants, dict):
+        variants = {}
     try:
         gallery_urls = json.loads(editing.gallery_json or "[]") if editing else []
     except (TypeError, ValueError):
         gallery_urls = []
     if not isinstance(gallery_urls, list):
         gallery_urls = []
+    gallery_urls = [url for url in gallery_urls[:12] if isinstance(url, str) and url.startswith("https://")]
     return render_template("admin_products.html", products=items, pagination=pagination, editing=editing,
                            sizes_value=", ".join(variants.get("sizes", [])),
                            colors_value=", ".join(variants.get("colors", [])),
@@ -794,7 +800,7 @@ def product_page(slug):
         gallery, variants = [], {}
     if not isinstance(gallery, list):
         gallery = []
-    gallery = [url for url in gallery[:12] if isinstance(url, str) and url.startswith(("https://", "http://"))]
+    gallery = [url for url in gallery[:12] if isinstance(url, str) and url.startswith("https://")]
     if not isinstance(variants, dict):
         variants = {}
     return render_template("product_page.html", product=product,
