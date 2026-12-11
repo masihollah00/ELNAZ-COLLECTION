@@ -220,7 +220,7 @@ def health():
 @app.get("/api/v1/products")
 @limiter.limit("120 per minute")
 def products():
-    query = Product.query.filter_by(is_active=True).filter(Product.stock_quantity > 0)
+    query = Product.query.filter_by(is_active=True)
     category = request.args.get("category", "").strip()
     search = request.args.get("q", "").strip()
     sort = request.args.get("sort", "newest")
@@ -237,6 +237,8 @@ def products():
         query = query.order_by(Product.price_toman.asc())
     elif sort == "price_desc":
         query = query.order_by(Product.price_toman.desc())
+    elif sort == "featured":
+        query = query.order_by(Product.is_featured.desc(), Product.created_at.desc())
     else:
         query = query.order_by(Product.created_at.desc())
     page = max(1, request.args.get("page", 1, type=int))
