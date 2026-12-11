@@ -338,7 +338,7 @@ def create_order():
     province = str(data["province"]).strip()
     city = str(data["city"]).strip()
     address = str(data["address"]).strip()
-    postal_code = clean_digits(data.get("postal_code", "")).strip()
+    postal_code = normalize_digits(data.get("postal_code", "")).strip()
     if not customer_name or len(customer_name) > 120 or len(phone) < 7 or len(phone) > 20:
         return jsonify({"error": "نام یا شماره تماس معتبر نیست."}), 400
     if any(ch not in "+0123456789()- " for ch in phone):
