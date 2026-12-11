@@ -14,6 +14,18 @@ services:
         fromDatabase:
           name: elnaz-collection-db
           property: connectionString
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RATELIMIT_STORAGE_URI
+        sync: false
 
 databases:
   - name: elnaz-collection-db
