@@ -2,33 +2,47 @@
 
 Premium Persian RTL fashion-commerce platform for women's, men's and children's clothing.
 
-## Current foundation
-- Responsive Persian storefront with premium editorial visual direction.
-- Product catalogue API with category, search, sorting and pagination.
-- Persistent shopping cart in the customer's browser.
-- Order-request API with server-side product and price validation.
-- PostgreSQL support through DATABASE_URL; SQLite is used for local development.
-- Render blueprint and health endpoint.
+## Implemented foundation
+- Responsive Persian storefront and product catalogue.
+- Category browsing, search, sorting and pagination.
+- Server-side product pricing and stock validation.
+- Browser-persisted cart and order-request submission.
+- PostgreSQL support; SQLite for local development.
+- Private owner login, session protection and CSRF validation for admin forms.
+- Owner dashboard with catalogue, stock and order metrics.
+- Product creation, editing, publishing, SKU, price, sale price, stock, sizes and colors.
+- Order listing and status workflow with stock restoration on cancellation.
+- Basic robots.txt and sitemap.xml endpoints.
+- No SMS provider or SMS feature is included.
 
-## Run locally
+## Local setup
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+export SECRET_KEY="use-a-long-random-secret"
+export ADMIN_USERNAME="your-owner-login"
+export ADMIN_PASSWORD="use-a-unique-strong-password"
 python app.py
 ```
-Open http://localhost:5000.
+Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 
-## Deploy on Render
-1. Create a Blueprint from this repository, or create a Python web service.
-2. Build command: `pip install -r requirements.txt`
-3. Start command: `gunicorn app:app`
-4. Configure PostgreSQL and set `DATABASE_URL`.
-5. Set a strong `SECRET_KEY`.
+## Render deployment
+1. Create a Blueprint from this repository.
+2. Ensure PostgreSQL is provisioned and `DATABASE_URL` is connected.
+3. Set `SECRET_KEY`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` as private environment variables.
+4. Build command: `pip install -r requirements.txt`
+5. Start command: `gunicorn app:app`
+6. Confirm the service health endpoint: `/health`.
 
-## Launch gates
-- No sample or fake inventory is seeded; only approved products should be published.
-- Payment is intentionally disabled pending selection and testing of an Iranian provider.
-- Owner-only admin authentication and catalogue/order management are required before public launch.
-- Enamad, Torob, SMS, shipping, custom domain and gift-service integrations require verified accounts and approvals.
-- Never store card details or payment credentials in this application.
+## Important launch requirements
+- Set a strong, unique admin password before deployment. Never commit secrets.
+- Use a managed database with backups before accepting real orders.
+- Payment is intentionally not enabled; choose and verify an Iranian payment provider later.
+- SMS is intentionally excluded.
+- Real product data, photographs, shipping terms, return policy, and customer support details must be supplied by the store owner.
+- Enamad, Torob, domain, shipping provider, and gift-service connections require the owner's verified accounts and approvals.
+- The current product editor accepts image URLs; secure image upload/storage and multiple product image management remain to be implemented.
+- The current order form is an order request flow, not a paid checkout.
+- Before public launch, add database migrations, automated tests, rate limiting, audit logs, stronger deployment monitoring, privacy/terms pages, and security review.
+- No fake inventory is seeded. Add only real, approved products.
