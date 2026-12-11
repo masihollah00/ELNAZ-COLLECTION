@@ -218,7 +218,20 @@ def create_order():
             product = Product.query.filter_by(id=product_id, is_active=True).with_for_update().first()
             if not product or product.stock_quantity < quantity:
                 return jsonify({"error": "موجودی یکی از کالاها کافی نیست؛ سبد را بررسی کنید."}), 409
+            try:
+                available_variants = json.loads(product.variants_json or "{}")
+            except (TypeError, ValueError):
+                available_variants = {}
+            selected_size = str(row.get("size", "")).strip()
+            selected_color = str(row.get("color", "")).strip()
+            sizes = available_variants.get("sizes", []) if isinstance(available_variants, dict) else []
+            colors = available_variants.get("colors", []) if isinstance(available_variants, dict) else []
+            if sizes and selected_size not in sizes:
+                return jsonify({"error": "لطفاً سایز معتبر هر محصول را انتخاب کنید."}), 400
+            if colors and selected_color not in colors:
+                return jsonify({"error": "لطفاً رنگ معتبر هر محصول را انتخاب کنید."}), 400
             normalized.append({"product_id": product.id, "sku": product.sku, "title": product.title,
+                               "size": selected_size, "color": selected_color,
                                "unit_price_toman": product.price_toman, "quantity": quantity})
             total += product.price_toman * quantity
         import secrets
