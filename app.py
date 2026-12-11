@@ -2,6 +2,7 @@ import hmac
 import json
 import os
 import secrets
+from urllib.parse import urlparse
 from datetime import datetime, timezone
 from functools import wraps
 
@@ -19,7 +20,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
     PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
-    MAX_CONTENT_LENGTH=8 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=35 * 1024 * 1024,
 )
 database_url = os.environ.get("DATABASE_URL", "sqlite:///elnaz_collection.db")
 if database_url.startswith("postgres://"):
@@ -35,6 +36,66 @@ ORDER_STATUSES = {
     "preparing": "در حال آماده‌سازی", "shipped": "ارسال شده",
     "delivered": "تحویل شده", "cancelled": "لغو شده",
 }
+
+
+ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+
+
+def valid_public_image_url(value):
+    value = str(value or "").strip()
+    if not value:
+        return None
+    parsed = urlparse(value)
+    if parsed.scheme not in {"https", "http"} or not parsed.netloc or parsed.username or parsed.password:
+        raise ValueError("نشانی تصویر باید یک آدرس معتبر HTTP یا HTTPS باشد.")
+    return value[:1000]
+
+
+def upload_product_images(files):
+    files = [item for item in files if item and item.filename]
+    if not files:
+        return []
+    if len(files) > 8:
+        raise ValueError("حداکثر ۸ تصویر را در هر بار انتخاب کنید.")
+    cloud_name = os.environ.get("CLOUDINARY_CLOUD_NAME", "")
+    api_key = os.environ.get("CLOUDINARY_API_KEY", "")
+    api_secret = os.environ.get("CLOUDINARY_API_SECRET", "")
+    if not all((cloud_name, api_key, api_secret)):
+        raise ValueError("برای فعال‌سازی آپلود تصویر، تنظیمات فضای امن تصاویر در Render کامل نشده است.")
+    from PIL import Image
+    import cloudinary
+    import cloudinary.uploader
+    cloudinary.config(cloud_name=cloud_name, api_key=api_key, api_secret=api_secret, secure=True)
+    uploaded = []
+    for image_file in files:
+        if image_file.content_length and image_file.content_length > 5 * 1024 * 1024:
+            raise ValueError("حجم هر تصویر باید حداکثر ۵ مگابایت باشد.")
+        extension = image_file.filename.rsplit(".", 1)[-1].lower() if "." in image_file.filename else ""
+        if extension not in ALLOWED_IMAGE_EXTENSIONS:
+            raise ValueError("فرمت مجاز تصویر فقط JPG، PNG و WEBP است.")
+        image_file.stream.seek(0)
+        try:
+            image = Image.open(image_file.stream)
+            if image.format not in {"JPEG", "PNG", "WEBP"} or image.width > 6000 or image.height > 6000:
+                raise ValueError("مشخصات تصویر مجاز نیست.")
+            image.verify()
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError("یکی از فایل‌ها تصویر سالم و معتبری نیست.") from exc
+        image_file.stream.seek(0)
+        result = cloudinary.uploader.upload(
+            image_file.stream,
+            folder="elnaz-collection/products",
+            resource_type="image",
+            allowed_formats=["jpg", "jpeg", "png", "webp"],
+            transformation=[{"width": 1800, "height": 2200, "crop": "limit", "quality": "auto", "fetch_format": "auto"}],
+        )
+        secure_url = result.get("secure_url")
+        if not secure_url:
+            raise ValueError("ذخیره یکی از تصاویر انجام نشد.")
+        uploaded.append(secure_url[:1000])
+    return uploaded
 
 
 class Product(db.Model):
@@ -368,30 +429,45 @@ def admin_product_save():
         price = int(request.form.get("price_toman", "0"))
         stock = int(request.form.get("stock_quantity", "0"))
         if not title or not sku or category not in {"women", "men", "kids"} or price < 0 or stock < 0:
-            raise ValueError()
+            raise ValueError("اطلاعات پایه محصول معتبر نیست.")
         product.title, product.sku, product.category = title[:220], sku[:80], category
         product.slug = request.form.get("slug", "").strip()[:180] or sku.lower().replace(" ", "-")
         product.description = request.form.get("description", "").strip()[:10000]
         product.price_toman, product.stock_quantity = price, stock
         compare = request.form.get("compare_at_toman", "").strip()
         product.compare_at_toman = int(compare) if compare else None
-        product.image_url = request.form.get("image_url", "").strip()[:1000] or None
+        if product.compare_at_toman is not None and product.compare_at_toman < product.price_toman:
+            raise ValueError("قیمت قبل از تخفیف نباید کمتر از قیمت فروش باشد.")
         product.is_active = request.form.get("is_active") == "on"
         product.is_featured = request.form.get("is_featured") == "on"
         sizes = [x.strip()[:30] for x in request.form.get("sizes", "").split(",") if x.strip()]
         colors = [x.strip()[:40] for x in request.form.get("colors", "").split(",") if x.strip()]
-        product.variants_json = json.dumps({"sizes": sizes[:40], "colors": colors[:40]}, ensure_ascii=False)
+        product.variants_json = json.dumps({"sizes": list(dict.fromkeys(sizes))[:40], "colors": list(dict.fromkeys(colors))[:40]}, ensure_ascii=False)
+
+        gallery_text = request.form.get("gallery_urls", "")
+        gallery_urls = []
+        for raw_url in gallery_text.splitlines():
+            if raw_url.strip():
+                gallery_urls.append(valid_public_image_url(raw_url.strip()))
+        uploaded_urls = upload_product_images(request.files.getlist("gallery_files"))
+        gallery_urls = list(dict.fromkeys((gallery_urls + uploaded_urls)))[:12]
+        main_image = valid_public_image_url(request.form.get("image_url", "").strip())
+        if not main_image and gallery_urls:
+            main_image = gallery_urls[0]
+        product.image_url = main_image
+        product.gallery_json = json.dumps(gallery_urls, ensure_ascii=False)
+
         db.session.add(product)
         db.session.commit()
-        write_audit("product_saved", "product", product.id, f"SKU={product.sku}")
-        flash("اطلاعات محصول ذخیره شد.", "success")
-    except (ValueError, TypeError):
+        write_audit("product_saved", "product", product.id, f"SKU={product.sku}; images={len(gallery_urls)}")
+        flash("اطلاعات محصول و گالری تصاویر ذخیره شد.", "success")
+    except (ValueError, TypeError) as exc:
         db.session.rollback()
-        flash("اطلاعات محصول معتبر نیست؛ قیمت و موجودی باید عددی باشند.", "error")
+        flash(str(exc) or "اطلاعات محصول معتبر نیست.", "error")
     except Exception:
         db.session.rollback()
         app.logger.exception("Product save failed")
-        flash("ذخیره محصول انجام نشد؛ شناسه کالا و نشانی یکتا را بررسی کنید.", "error")
+        flash("ذخیره محصول انجام نشد؛ شناسه کالا، نشانی یکتا و تنظیمات فضای تصاویر را بررسی کنید.", "error")
     return redirect(url_for("admin_products"))
 
 
