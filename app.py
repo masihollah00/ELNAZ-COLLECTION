@@ -936,9 +936,11 @@ def admin_settings():
         "Cloudinary": all(os.environ.get(key) for key in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET")),
         "پایگاه داده": bool(os.environ.get("DATABASE_URL")),
         "محدودسازی درخواست پایدار": bool(os.environ.get("RATELIMIT_STORAGE_URI")),
-        "درگاه پرداخت": bool(os.environ.get("PAYMENT_PROVIDER") and os.environ.get("PAYMENT_MERCHANT_ID")),
-        "سامانه ارسال": bool(os.environ.get("SHIPPING_PROVIDER") and os.environ.get("SHIPPING_API_TOKEN")),
-        "اینماد": bool(os.environ.get("ENAMAD_WIDGET_CODE")),
+        "درگاه پرداخت": False,
+        "سامانه ارسال": False,
+        "اینماد": False,
+        "ترب": False,
+        "اتصال سرویس هدیه": False,
         "باشگاه مشتریان": True,
         "کد تخفیف": True,
         "پیامک": False,
@@ -953,9 +955,6 @@ def admin_settings():
 
 
 @app.get("/admin/audit")
-@owner_required
-def admin_audit():
-
 @owner_required
 def admin_audit():
     logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(250).all()
