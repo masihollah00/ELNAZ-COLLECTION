@@ -56,7 +56,7 @@ def valid_public_image_url(value):
     if not value:
         return None
     parsed = urlparse(value)
-    if parsed.scheme not in {"https", "http"} or not parsed.netloc or parsed.username or parsed.password:
+    if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
         raise ValueError("نشانی تصویر باید یک آدرس معتبر HTTP یا HTTPS باشد.")
     return value[:1000]
 
@@ -78,8 +78,10 @@ def upload_product_images(files):
     cloudinary.config(cloud_name=cloud_name, api_key=api_key, api_secret=api_secret, secure=True)
     uploaded = []
     for image_file in files:
-        if image_file.content_length and image_file.content_length > 5 * 1024 * 1024:
+        image_file.stream.seek(0)
+        if len(image_file.stream.read(5 * 1024 * 1024 + 1)) > 5 * 1024 * 1024:
             raise ValueError("حجم هر تصویر باید حداکثر ۵ مگابایت باشد.")
+        image_file.stream.seek(0)
         extension = image_file.filename.rsplit(".", 1)[-1].lower() if "." in image_file.filename else ""
         if extension not in ALLOWED_IMAGE_EXTENSIONS:
             raise ValueError("فرمت مجاز تصویر فقط JPG، PNG و WEBP است.")
