@@ -104,6 +104,26 @@ $("cartToggle").addEventListener("click",openCart);$("cartClose").addEventListen
 $("mobileMenu").addEventListener("click",()=>$("mainNav").classList.toggle("open"));
 $("searchToggle").addEventListener("click",()=>{$("searchInput").focus();$("shop").scrollIntoView({behavior:"smooth"})});
 $("detailClose").addEventListener("click",()=>$("productDialog").close());
+
+$("trackOrderOpen").addEventListener("click",()=>{$("trackingResult").textContent="";$("trackingDialog").showModal()});
+$("trackingClose").addEventListener("click",()=>$("trackingDialog").close());
+$("trackingForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("trackSubmit"),resultBox=$("trackingResult");
+  button.disabled=true;button.textContent="در حال بررسی...";
+  resultBox.textContent="";
+  const form=new FormData(e.currentTarget);
+  try{
+    const response=await fetch("/api/v1/orders/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(form.entries()))});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||"پیگیری سفارش انجام نشد.");
+    const created=new Date(result.created_at);
+    const date=Number.isNaN(created.getTime())?"—":created.toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"});
+    resultBox.innerHTML='<div class="tracking-card"><span>کد سفارش</span><strong>'+escapeHtml(result.order_number)+'</strong><span>وضعیت فعلی</span><strong>'+escapeHtml(result.status_label)+'</strong><span>زمان ثبت</span><strong>'+escapeHtml(date)+'</strong><span>مبلغ سفارش</span><strong>'+money(result.total_toman)+'</strong></div>';
+  }catch(error){resultBox.textContent=error.message||"خطا در ارتباط با سرور."}
+  finally{button.disabled=false;button.textContent="بررسی وضعیت سفارش"}
+});
+
 $("checkoutButton").addEventListener("click",()=>{closeCart();$("checkoutDialog").showModal()});
 $("checkoutClose").addEventListener("click",()=>$("checkoutDialog").close());
 $("checkoutForm").addEventListener("submit",async e=>{
