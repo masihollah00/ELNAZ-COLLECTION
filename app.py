@@ -1,19 +1,35 @@
+import hmac
+import json
 import os
+import secrets
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from functools import wraps
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "development-only-change-before-deploy")
+app.config.update(
+    SECRET_KEY=os.environ.get("SECRET_KEY", "local-development-key-change-me"),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
+    MAX_CONTENT_LENGTH=8 * 1024 * 1024,
+)
 database_url = os.environ.get("DATABASE_URL", "sqlite:///elnaz_collection.db")
 if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql://", 1)
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
+
+ORDER_STATUSES = {
+    "pending": "در انتظار بررسی", "confirmed": "تأیید شده",
+    "preparing": "در حال آماده‌سازی", "shipped": "ارسال شده",
+    "delivered": "تحویل شده", "cancelled": "لغو شده",
+}
 
 
 class Product(db.Model):
@@ -26,6 +42,9 @@ class Product(db.Model):
     price_toman = db.Column(db.BigInteger, nullable=False)
     compare_at_toman = db.Column(db.BigInteger)
     image_url = db.Column(db.String(1000))
+    gallery_json = db.Column(db.Text, nullable=False, default="[]")
+    variants_json = db.Column(db.Text, nullable=False, default="{}")
+    stock_quantity = db.Column(db.Integer, nullable=False, default=0)
     is_active = db.Column(db.Boolean, nullable=False, default=False, index=True)
     is_featured = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
@@ -46,6 +65,35 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+def owner_required(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if not session.get("owner_authenticated"):
+            return redirect(url_for("admin_login", next=request.path))
+        return fn(*args, **kwargs)
+    return wrapped
+
+
+def csrf_token():
+    if "_csrf" not in session:
+        session["_csrf"] = secrets.token_urlsafe(32)
+    return session["_csrf"]
+
+
+@app.context_processor
+def inject_template_helpers():
+    return {"csrf_token": csrf_token, "order_statuses": ORDER_STATUSES}
+
+
+@app.before_request
+def protect_admin_posts():
+    if request.method == "POST" and request.path.startswith("/admin/"):
+        supplied = request.form.get("_csrf", "")
+        expected = session.get("_csrf", "")
+        if not expected or not hmac.compare_digest(supplied, expected):
+            abort(400, description="درخواست معتبر نیست؛ صفحه را تازه‌سازی کنید.")
+
+
 @app.get("/")
 def home():
     return render_template("index.html")
@@ -58,7 +106,7 @@ def health():
 
 @app.get("/api/v1/products")
 def products():
-    query = Product.query.filter_by(is_active=True)
+    query = Product.query.filter_by(is_active=True).filter(Product.stock_quantity > 0)
     category = request.args.get("category", "").strip()
     search = request.args.get("q", "").strip()
     sort = request.args.get("sort", "newest")
@@ -81,10 +129,11 @@ def products():
             "id": p.id, "sku": p.sku, "slug": p.slug, "title": p.title,
             "category": p.category, "description": p.description,
             "price_toman": p.price_toman, "compare_at_toman": p.compare_at_toman,
-            "image_url": p.image_url, "is_featured": p.is_featured
+            "image_url": p.image_url, "is_featured": p.is_featured,
+            "stock_quantity": p.stock_quantity,
+            "variants": json.loads(p.variants_json or "{}")
         } for p in pagination.items],
-        "page": page, "per_page": per_page, "total": pagination.total,
-        "pages": pagination.pages
+        "page": page, "per_page": per_page, "total": pagination.total, "pages": pagination.pages
     })
 
 
@@ -96,41 +145,194 @@ def create_order():
         return jsonify({"error": "لطفاً همه اطلاعات ضروری سفارش را تکمیل کنید."}), 400
     if not isinstance(data["items"], list) or not data["items"] or len(data["items"]) > 50:
         return jsonify({"error": "سبد خرید معتبر نیست."}), 400
-
-    normalized = []
-    total = 0
-    for row in data["items"]:
-        try:
-            product_id = int(row.get("product_id"))
-            quantity = int(row.get("quantity"))
-        except (TypeError, ValueError):
-            return jsonify({"error": "اقلام سفارش معتبر نیستند."}), 400
-        if quantity < 1 or quantity > 20:
-            return jsonify({"error": "تعداد هر کالا باید بین ۱ تا ۲۰ باشد."}), 400
-        product = Product.query.filter_by(id=product_id, is_active=True).first()
-        if not product:
-            return jsonify({"error": "یکی از کالاها دیگر در دسترس نیست؛ سبد را به‌روزرسانی کنید."}), 409
-        normalized.append({"product_id": product.id, "sku": product.sku, "title": product.title,
-                           "unit_price_toman": product.price_toman, "quantity": quantity})
-        total += product.price_toman * quantity
-
-    import json
-    import secrets
-    order = Order(
-        order_number="ELN-" + secrets.token_hex(4).upper(),
-        customer_name=str(data["customer_name"]).strip()[:120],
-        phone=str(data["phone"]).strip()[:20],
-        province=str(data["province"]).strip()[:100],
-        city=str(data["city"]).strip()[:100],
-        address=str(data["address"]).strip()[:2000],
-        postal_code=str(data.get("postal_code", "")).strip()[:20],
-        items_json=json.dumps(normalized, ensure_ascii=False),
-        total_toman=total
-    )
-    db.session.add(order)
-    db.session.commit()
+    normalized, total = [], 0
+    try:
+        for row in data["items"]:
+            product_id, quantity = int(row.get("product_id")), int(row.get("quantity"))
+            if quantity < 1 or quantity > 20:
+                return jsonify({"error": "تعداد هر کالا باید بین ۱ تا ۲۰ باشد."}), 400
+            product = Product.query.filter_by(id=product_id, is_active=True).with_for_update().first()
+            if not product or product.stock_quantity < quantity:
+                return jsonify({"error": "موجودی یکی از کالاها کافی نیست؛ سبد را بررسی کنید."}), 409
+            normalized.append({"product_id": product.id, "sku": product.sku, "title": product.title,
+                               "unit_price_toman": product.price_toman, "quantity": quantity})
+            total += product.price_toman * quantity
+        import secrets
+        order = Order(
+            order_number="ELN-" + secrets.token_hex(4).upper(),
+            customer_name=str(data["customer_name"]).strip()[:120],
+            phone=str(data["phone"]).strip()[:20],
+            province=str(data["province"]).strip()[:100],
+            city=str(data["city"]).strip()[:100],
+            address=str(data["address"]).strip()[:2000],
+            postal_code=str(data.get("postal_code", "")).strip()[:20],
+            items_json=json.dumps(normalized, ensure_ascii=False), total_toman=total
+        )
+        for row in normalized:
+            product = db.session.get(Product, row["product_id"])
+            product.stock_quantity -= row["quantity"]
+        db.session.add(order)
+        db.session.commit()
+    except (TypeError, ValueError):
+        db.session.rollback()
+        return jsonify({"error": "اقلام سفارش معتبر نیستند."}), 400
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Order creation failed")
+        return jsonify({"error": "ثبت سفارش موقتاً ممکن نیست؛ دوباره تلاش کنید."}), 500
     return jsonify({"order_number": order.order_number, "status": order.status,
-                    "total_toman": total, "message": "سفارش ثبت شد و برای هماهنگی با شما تماس گرفته می‌شود."}), 201
+                    "total_toman": total, "message": "درخواست سفارش ثبت شد."}), 201
+
+
+@app.get("/admin/login")
+def admin_login():
+    if session.get("owner_authenticated"):
+        return redirect(url_for("admin_dashboard"))
+    return render_template("admin_login.html")
+
+
+@app.post("/admin/login")
+def admin_login_post():
+    username = os.environ.get("ADMIN_USERNAME", "")
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    entered_user, entered_pass = request.form.get("username", ""), request.form.get("password", "")
+    if not username or not password:
+        flash("اطلاعات ورود مدیر در تنظیمات سرور تعریف نشده است.", "error")
+        return redirect(url_for("admin_login"))
+    valid = hmac.compare_digest(entered_user, username) and hmac.compare_digest(entered_pass, password)
+    if not valid:
+        flash("نام کاربری یا رمز عبور صحیح نیست.", "error")
+        return redirect(url_for("admin_login"))
+    session.clear()
+    session["owner_authenticated"] = True
+    session.permanent = True
+    flash("ورود موفقیت‌آمیز بود.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.post("/admin/logout")
+@owner_required
+def admin_logout():
+    session.clear()
+    return redirect(url_for("admin_login"))
+
+
+@app.get("/admin")
+@owner_required
+def admin_dashboard():
+    stats = {
+        "products": Product.query.count(),
+        "active": Product.query.filter_by(is_active=True).count(),
+        "orders": Order.query.count(),
+        "pending": Order.query.filter_by(status="pending").count(),
+        "revenue": db.session.query(db.func.coalesce(db.func.sum(Order.total_toman), 0)).filter(Order.status != "cancelled").scalar(),
+        "low_stock": Product.query.filter(Product.stock_quantity <= 3).count(),
+    }
+    recent_orders = Order.query.order_by(Order.created_at.desc()).limit(8).all()
+    return render_template("admin_dashboard.html", stats=stats, orders=recent_orders)
+
+
+@app.get("/admin/products")
+@owner_required
+def admin_products():
+    q = request.args.get("q", "").strip()
+    query = Product.query
+    if q:
+        term = f"%{q[:100]}%"
+        query = query.filter(or_(Product.title.ilike(term), Product.sku.ilike(term)))
+    items = query.order_by(Product.created_at.desc()).limit(300).all()
+    return render_template("admin_products.html", products=items)
+
+
+@app.post("/admin/products/save")
+@owner_required
+def admin_product_save():
+    try:
+        product_id = request.form.get("id", "").strip()
+        product = db.session.get(Product, int(product_id)) if product_id else Product()
+        if product_id and not product:
+            abort(404)
+        title = request.form.get("title", "").strip()
+        sku = request.form.get("sku", "").strip().upper()
+        category = request.form.get("category", "").strip()
+        price = int(request.form.get("price_toman", "0"))
+        stock = int(request.form.get("stock_quantity", "0"))
+        if not title or not sku or category not in {"women", "men", "kids"} or price < 0 or stock < 0:
+            raise ValueError()
+        product.title, product.sku, product.category = title[:220], sku[:80], category
+        product.slug = request.form.get("slug", "").strip()[:180] or sku.lower().replace(" ", "-")
+        product.description = request.form.get("description", "").strip()[:10000]
+        product.price_toman, product.stock_quantity = price, stock
+        compare = request.form.get("compare_at_toman", "").strip()
+        product.compare_at_toman = int(compare) if compare else None
+        product.image_url = request.form.get("image_url", "").strip()[:1000] or None
+        product.is_active = request.form.get("is_active") == "on"
+        product.is_featured = request.form.get("is_featured") == "on"
+        sizes = [x.strip()[:30] for x in request.form.get("sizes", "").split(",") if x.strip()]
+        colors = [x.strip()[:40] for x in request.form.get("colors", "").split(",") if x.strip()]
+        product.variants_json = json.dumps({"sizes": sizes[:40], "colors": colors[:40]}, ensure_ascii=False)
+        db.session.add(product)
+        db.session.commit()
+        flash("اطلاعات محصول ذخیره شد.", "success")
+    except (ValueError, TypeError):
+        db.session.rollback()
+        flash("اطلاعات محصول معتبر نیست؛ قیمت و موجودی باید عددی باشند.", "error")
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Product save failed")
+        flash("ذخیره محصول انجام نشد؛ شناسه کالا و نشانی یکتا را بررسی کنید.", "error")
+    return redirect(url_for("admin_products"))
+
+
+@app.post("/admin/products/<int:product_id>/delete")
+@owner_required
+def admin_product_delete(product_id):
+    product = db.session.get(Product, product_id)
+    if product:
+        db.session.delete(product)
+        db.session.commit()
+        flash("محصول حذف شد.", "success")
+    return redirect(url_for("admin_products"))
+
+
+@app.get("/admin/orders")
+@owner_required
+def admin_orders():
+    orders = Order.query.order_by(Order.created_at.desc()).limit(500).all()
+    return render_template("admin_orders.html", orders=orders)
+
+
+@app.post("/admin/orders/<int:order_id>/status")
+@owner_required
+def admin_order_status(order_id):
+    order = db.session.get(Order, order_id)
+    if not order:
+        abort(404)
+    new_status = request.form.get("status", "")
+    if new_status not in ORDER_STATUSES:
+        abort(400)
+    if order.status != "cancelled" and new_status == "cancelled":
+        for row in json.loads(order.items_json):
+            product = db.session.get(Product, row["product_id"])
+            if product:
+                product.stock_quantity += int(row["quantity"])
+    order.status = new_status
+    db.session.commit()
+    flash("وضعیت سفارش به‌روزرسانی شد.", "success")
+    return redirect(url_for("admin_orders"))
+
+
+@app.get("/robots.txt")
+def robots():
+    return "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: " + request.url_root.rstrip("/") + "/sitemap.xml\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    from flask import Response
+    root = request.url_root.rstrip("/")
+    xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + root + '/</loc></url></urlset>'
+    return Response(xml, mimetype="application/xml")
 
 
 with app.app_context():
