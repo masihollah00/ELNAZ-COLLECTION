@@ -147,6 +147,10 @@ def products():
     sort = request.args.get("sort", "newest")
     if category in {"women", "men", "kids"}:
         query = query.filter_by(category=category)
+    ids_raw = request.args.get("ids")
+    if ids_raw is not None:
+        ids = [int(value) for value in ids_raw.split(",") if value.isdigit()][:100]
+        query = query.filter(Product.id.in_(ids))
     if search:
         term = f"%{search[:100]}%"
         query = query.filter(or_(Product.title.ilike(term), Product.description.ilike(term), Product.sku.ilike(term)))
