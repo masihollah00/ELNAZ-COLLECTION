@@ -545,7 +545,7 @@ def admin_product_save():
 def admin_product_export():
     from flask import Response
     output = io.StringIO()
-    output.write("\\ufeff")
+    output.write("\ufeff")
     fields = ["title", "sku", "slug", "category", "description", "price_toman",
               "compare_at_toman", "stock_quantity", "image_url", "gallery_urls",
               "sizes", "colors", "is_active", "is_featured"]
