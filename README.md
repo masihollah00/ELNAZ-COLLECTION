@@ -29,6 +29,9 @@ Premium Persian RTL fashion-commerce platform for women's, men's and children's 
 - Store information pages for delivery, returns, privacy, terms and brand story.
 - Database readiness probe at `/health`.
 - No SMS provider or SMS feature is included.
+- Owner-managed coupon codes support fixed or percentage discounts, minimum basket values, total-use limits, and per-phone limits.
+- Customer club points are credited once when an order is marked delivered; customers can see their balance after verifying an order number and matching phone.
+- Flat shipping cost and free-shipping threshold are configurable through `SHIPPING_FLAT_TOMAN` and `FREE_SHIPPING_THRESHOLD_TOMAN`. Carrier API automation is not enabled until a provider and its official API are selected.
 
 ## Local setup
 ```bash
@@ -49,9 +52,11 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 3. Set `SECRET_KEY`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` as private environment variables.
 4. For product image uploads, create a Cloudinary account and set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in Render. These are server-side secrets; never put them in browser code.
 5. For production rate limiting across restarts/instances, set `RATELIMIT_STORAGE_URI` to a managed Redis-compatible storage URL.
-6. Build command: `pip install -r requirements.txt`
-7. Start command: `flask --app app db upgrade && gunicorn app:app`
-8. Confirm the service health endpoint: `/health`; it checks database connectivity.
+6. Shipping rules can be set with `SHIPPING_FLAT_TOMAN` and `FREE_SHIPPING_THRESHOLD_TOMAN` (toman). Leave both at 0 until real delivery prices are approved.
+7. Payment, shipping API, and Enamad variables are placeholders for secure configuration only; the integrations are not considered active until their provider-specific implementation and approval are complete.
+8. Build command: `pip install -r requirements.txt`
+9. Start command: `flask --app app db upgrade && gunicorn app:app`
+10. Confirm the service health endpoint: `/health`; it checks database connectivity.
 
 ## Important launch requirements
 - Set a strong, unique admin password before deployment. Never commit secrets.
