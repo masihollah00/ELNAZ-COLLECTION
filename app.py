@@ -36,6 +36,14 @@ ORDER_STATUSES = {
     "preparing": "در حال آماده‌سازی", "shipped": "ارسال شده",
     "delivered": "تحویل شده", "cancelled": "لغو شده",
 }
+ORDER_TRANSITIONS = {
+    "pending": {"confirmed", "cancelled"},
+    "confirmed": {"preparing", "cancelled"},
+    "preparing": {"shipped", "cancelled"},
+    "shipped": {"delivered"},
+    "delivered": set(),
+    "cancelled": set(),
+}
 
 
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
@@ -528,11 +536,11 @@ def admin_product_save():
 def admin_product_delete(product_id):
     product = db.session.get(Product, product_id)
     if product:
-        deleted_sku = product.sku
-        db.session.delete(product)
+        product.is_active = False
+        product.stock_quantity = 0
         db.session.commit()
-        write_audit("product_deleted", "product", product_id, f"SKU={deleted_sku}")
-        flash("محصول حذف شد.", "success")
+        write_audit("product_archived", "product", product_id, f"SKU={product.sku}")
+        flash("محصول بایگانی شد؛ سوابق سفارش‌ها محفوظ ماند.", "success")
     return redirect(url_for("admin_products"))
 
 
@@ -552,8 +560,11 @@ def admin_order_status(order_id):
     new_status = request.form.get("status", "")
     if new_status not in ORDER_STATUSES:
         abort(400)
-    if order.status == "cancelled" and new_status != "cancelled":
-        flash("سفارش لغوشده قفل است تا موجودی دوباره بازگردانده نشود.", "error")
+    if new_status == order.status:
+        flash("وضعیت سفارش تغییری نکرد.", "success")
+        return redirect(url_for("admin_orders"))
+    if new_status not in ORDER_TRANSITIONS.get(order.status, set()):
+        flash("این تغییر وضعیت با روند مجاز سفارش سازگار نیست.", "error")
         return redirect(url_for("admin_orders"))
     if order.status != "cancelled" and new_status == "cancelled":
         for row in json.loads(order.items_json):
