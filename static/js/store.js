@@ -140,7 +140,7 @@ $("trackingForm").addEventListener("submit",async e=>{
     if(!response.ok)throw new Error(result.error||"پیگیری سفارش انجام نشد.");
     const created=new Date(result.created_at);
     const date=Number.isNaN(created.getTime())?"—":created.toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"});
-    resultBox.innerHTML='<div class="tracking-card"><span>کد سفارش</span><strong>'+escapeHtml(result.order_number)+'</strong><span>وضعیت فعلی</span><strong>'+escapeHtml(result.status_label)+'</strong><span>زمان ثبت</span><strong>'+escapeHtml(date)+'</strong><span>مبلغ سفارش</span><strong>'+money(result.total_toman)+'</strong></div>';
+    resultBox.innerHTML='<div class="tracking-card"><span>کد سفارش</span><strong>'+escapeHtml(result.order_number)+'</strong><span>وضعیت فعلی</span><strong>'+escapeHtml(result.status_label)+'</strong><span>زمان ثبت</span><strong>'+escapeHtml(date)+'</strong><span>مبلغ سفارش</span><strong>'+money(result.total_toman)+'</strong><span>امتیاز باشگاه مشتریان</span><strong>'+faNumber(result.loyalty_points||0)+' امتیاز</strong></div>';
   }catch(error){resultBox.textContent=error.message||"خطا در ارتباط با سرور."}
   finally{button.disabled=false;button.textContent="بررسی وضعیت سفارش"}
 });
@@ -149,9 +149,9 @@ $("checkoutButton").addEventListener("click",()=>{closeCart();$("checkoutDialog"
 $("checkoutClose").addEventListener("click",()=>$("checkoutDialog").close());
 $("checkoutForm").addEventListener("submit",async e=>{
   e.preventDefault();const button=$("submitOrder"),message=$("checkoutMessage");button.disabled=true;button.textContent="در حال ثبت...";
-  const form=new FormData(e.currentTarget),payload=Object.fromEntries(form.entries());payload.items=state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,size:x.size||"",color:x.color||""}));
+  const form=new FormData(e.currentTarget),payload=Object.fromEntries(form.entries());payload.items=state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,size:x.size||"",color:x.color||""}));payload.coupon_code=String(payload.coupon_code||"").trim().toUpperCase();
   try{const response=await fetch("/api/v1/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||"ثبت سفارش انجام نشد.");
-    message.textContent=result.message+" کد پیگیری: "+result.order_number;state.cart=[];saveCart();e.currentTarget.reset();
+    message.textContent=result.message+" کد پیگیری: "+result.order_number+(result.discount_toman?" · تخفیف: "+money(result.discount_toman):"")+(result.shipping_toman?" · ارسال: "+money(result.shipping_toman):"");state.cart=[];saveCart();e.currentTarget.reset();
   }catch(err){message.textContent=err.message||"خطا در ارتباط با سرور."}
   finally{button.disabled=false;button.textContent="ثبت درخواست سفارش"}
 });
