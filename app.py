@@ -466,7 +466,8 @@ def admin_products():
     if q:
         term = f"%{q[:100]}%"
         query = query.filter(or_(Product.title.ilike(term), Product.sku.ilike(term)))
-    items = query.order_by(Product.created_at.desc()).limit(300).all()
+    pagination = query.order_by(Product.created_at.desc()).paginate(page=max(1, request.args.get("page", 1, type=int)), per_page=100, error_out=False)
+    items = pagination.items
     edit_id = request.args.get("edit", type=int)
     editing = db.session.get(Product, edit_id) if edit_id else None
     variants = json.loads(editing.variants_json or "{}") if editing else {}
@@ -476,7 +477,7 @@ def admin_products():
         gallery_urls = []
     if not isinstance(gallery_urls, list):
         gallery_urls = []
-    return render_template("admin_products.html", products=items, editing=editing,
+    return render_template("admin_products.html", products=items, pagination=pagination, editing=editing,
                            sizes_value=", ".join(variants.get("sizes", [])),
                            colors_value=", ".join(variants.get("colors", [])),
                            gallery_urls=gallery_urls,
@@ -537,6 +538,38 @@ def admin_product_save():
         app.logger.exception("Product save failed")
         flash("ذخیره محصول انجام نشد؛ شناسه کالا، نشانی یکتا و تنظیمات فضای تصاویر را بررسی کنید.", "error")
     return redirect(url_for("admin_products"))
+
+
+@app.get("/admin/products/export.csv")
+@owner_required
+def admin_product_export():
+    from flask import Response
+    output = io.StringIO()
+    output.write("\\ufeff")
+    fields = ["title", "sku", "slug", "category", "description", "price_toman",
+              "compare_at_toman", "stock_quantity", "image_url", "gallery_urls",
+              "sizes", "colors", "is_active", "is_featured"]
+    writer = csv.DictWriter(output, fieldnames=fields)
+    writer.writeheader()
+    for product in Product.query.order_by(Product.id.asc()).yield_per(500):
+        try:
+            gallery = json.loads(product.gallery_json or "[]")
+            variants = json.loads(product.variants_json or "{}")
+        except (TypeError, ValueError):
+            gallery, variants = [], {}
+        writer.writerow({
+            "title": product.title, "sku": product.sku, "slug": product.slug,
+            "category": product.category, "description": product.description,
+            "price_toman": product.price_toman, "compare_at_toman": product.compare_at_toman or "",
+            "stock_quantity": product.stock_quantity, "image_url": product.image_url or "",
+            "gallery_urls": "|".join(x for x in gallery if isinstance(x, str)) if isinstance(gallery, list) else "",
+            "sizes": ",".join(variants.get("sizes", [])) if isinstance(variants, dict) else "",
+            "colors": ",".join(variants.get("colors", [])) if isinstance(variants, dict) else "",
+            "is_active": "true" if product.is_active else "false",
+            "is_featured": "true" if product.is_featured else "false"
+        })
+    return Response(output.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=elnaz-products.csv"})
 
 
 @app.post("/admin/products/import")
