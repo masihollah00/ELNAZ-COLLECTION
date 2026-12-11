@@ -26,6 +26,7 @@
     </a>
     <div class="header-actions">
       <button class="icon-button" id="searchToggle" aria-label="جست‌وجو">⌕</button>
+      <button class="icon-button favorite-toggle" id="favoritesToggle" aria-label="علاقه‌مندی‌ها">♡<span id="favoriteCount">۰</span></button>
       <button class="icon-button bag-button" id="cartToggle" aria-label="سبد خرید">♧<span id="cartCount">۰</span></button>
     </div>
   </header>
@@ -97,6 +98,11 @@
     <div id="cartItems" class="cart-items"><p class="cart-empty">سبد خریدت هنوز خالی است.</p></div>
     <div class="cart-summary"><div><span>جمع کل</span><strong id="cartTotal">۰ تومان</strong></div><button id="checkoutButton" class="solid-button" disabled>ادامه و ثبت سفارش</button><small>پرداخت آنلاین پس از اتصال درگاه رسمی فعال خواهد شد.</small></div>
   </aside>
+
+  <dialog id="productDialog" class="checkout-dialog product-dialog" aria-label="جزئیات محصول">
+    <div class="drawer-heading"><div><p class="eyebrow">PRODUCT DETAILS</p><h2 id="detailTitle">جزئیات محصول</h2></div><button type="button" class="icon-button" id="detailClose" aria-label="بستن">×</button></div>
+    <div id="productDetailContent" class="product-detail-content"></div>
+  </dialog>
 
   <dialog id="checkoutDialog" class="checkout-dialog">
     <form id="checkoutForm">
