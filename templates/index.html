@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4f0">
+  <meta name="description" content="ELNAZ COLLECTION؛ انتخابی دقیق برای استایل زنانه، مردانه و کودکانه.">
+  <title>ELNAZ COLLECTION | فروشگاه مد و پوشاک</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="announcement">انتخابی برای هر روز، جزئیاتی برای ماندن <span>✦</span> ELNAZ COLLECTION</div>
+  <header class="site-header">
+    <button class="icon-button mobile-menu" id="mobileMenu" aria-label="باز کردن منو">☰</button>
+    <nav class="main-nav" id="mainNav">
+      <a href="#shop" data-category="women">زنانه</a>
+      <a href="#shop" data-category="men">مردانه</a>
+      <a href="#shop" data-category="kids">بچگانه</a>
+      <a href="#story">داستان ما</a>
+    </nav>
+    <a class="wordmark" href="#" aria-label="صفحه اصلی Elnaz Collection">
+      <span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span>
+    </a>
+    <div class="header-actions">
+      <button class="icon-button" id="searchToggle" aria-label="جست‌وجو">⌕</button>
+      <button class="icon-button bag-button" id="cartToggle" aria-label="سبد خرید">♧<span id="cartCount">۰</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">THE NEW EDIT · 2026</p>
+        <h1>استایل تو،<br><em>امضای توست.</em></h1>
+        <p class="hero-description">انتخاب‌هایی سنجیده برای لحظه‌هایی که می‌خواهی خودت باشی؛ از جزئیات روزمره تا استایل‌های ماندگار.</p>
+        <a class="primary-link" href="#shop">کشف مجموعه <span>←</span></a>
+        <div class="hero-note"><span class="note-line"></span> CURATED FOR YOUR EVERYDAY</div>
+      </div>
+      <div class="hero-art" role="img" aria-label="ترکیب هنری مینیمال پارچه و مد">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-panel panel-back"></div><div class="art-panel panel-front"></div>
+        <div class="art-stamp">E<br><small>C</small></div>
+        <span class="art-caption">FORM · FEEL · FOREVER</span>
+      </div>
+      <div class="hero-index">01 <span>/</span> 03</div>
+    </section>
+
+    <section class="trust-strip" aria-label="ویژگی‌های فروشگاه">
+      <div><span class="trust-icon">✳</span><span><b>انتخاب باکیفیت</b><small>توجه به جزئیات و جنس</small></span></div>
+      <div><span class="trust-icon">◇</span><span><b>خرید مطمئن</b><small>اطلاعات شفاف سفارش</small></span></div>
+      <div><span class="trust-icon">↗</span><span><b>همراهی تا تحویل</b><small>پشتیبانی سفارش‌ها</small></span></div>
+    </section>
+
+    <section class="section shop-section" id="shop">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE COLLECTION</p><h2>مجموعه را <em>کشف کن</em></h2></div>
+        <p>قطعاتی برای ساختن استایل شخصی تو.</p>
+      </div>
+      <div class="shop-toolbar">
+        <div class="category-tabs" role="group" aria-label="دسته‌بندی محصولات">
+          <button class="category-tab active" data-category="all">همه</button>
+          <button class="category-tab" data-category="women">زنانه</button>
+          <button class="category-tab" data-category="men">مردانه</button>
+          <button class="category-tab" data-category="kids">بچگانه</button>
+        </div>
+        <div class="toolbar-right">
+          <label class="search-field"><span>⌕</span><input id="searchInput" type="search" placeholder="جست‌وجوی محصول..." aria-label="جست‌وجوی محصول"></label>
+          <select id="sortSelect" aria-label="مرتب‌سازی"><option value="newest">جدیدترین</option><option value="price_asc">ارزان‌ترین</option><option value="price_desc">گران‌ترین</option></select>
+        </div>
+      </div>
+      <div class="product-grid" id="productGrid">
+        <div class="catalog-empty"><span class="empty-mark">EC</span><h3>مجموعه در حال آماده‌سازی است</h3><p>به‌زودی محصولات تأییدشدهٔ ELNAZ COLLECTION در این بخش قرار می‌گیرند.</p></div>
+      </div>
+      <div class="catalog-footer"><span id="resultCount">۰ محصول</span><button id="loadMore" class="text-button" hidden>نمایش بیشتر ←</button></div>
+    </section>
+
+    <section class="editorial" id="story">
+      <div class="editorial-mark">E<span>.</span>C</div>
+      <div><p class="eyebrow">A THOUGHTFUL WAY TO DRESS</p><h2>کمتر، دقیق‌تر،<br><em>ماندگارتر.</em></h2><p>در ELNAZ COLLECTION باور داریم استایل خوب از انتخاب آگاهانه شروع می‌شود. هر محصول باید از نظر طراحی، کیفیت و کاربرد، دلیل روشنی برای حضور در کمد لباس داشته باشد.</p></div>
+    </section>
+
+    <section class="newsletter">
+      <p class="eyebrow">STAY IN THE LOOP</p><h2>خبرهای تازه، <em>با سلیقهٔ تو.</em></h2>
+      <p>برای اطلاع از مجموعه‌های جدید و خبرهای فروشگاه، راه ارتباطی خود را ثبت کن.</p>
+      <form id="newsletterForm"><input type="email" id="newsletterEmail" placeholder="ایمیل شما" aria-label="ایمیل شما" required><button type="submit">به‌زودی</button></form>
+      <small id="newsletterMessage">عضویت خبرنامه پس از اتصال سرویس ارسال فعال می‌شود.</small>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><a class="wordmark footer-wordmark" href="#"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><p>انتخابی دقیق برای استایلی ماندگار.</p></div>
+    <div><b>راهنمای خرید</b><a href="#shop">مجموعه‌ها</a><a href="#shipping">روش‌های ارسال</a><a href="#returns">شرایط بازگشت</a></div>
+    <div><b>ارتباط با ما</b><a href="mailto:hello@elnazcollection.ir">ایمیل فروشگاه</a><span>شبکه‌های اجتماعی به‌زودی</span></div>
+    <div class="footer-bottom"><span>© <span id="year"></span> ELNAZ COLLECTION · تمام حقوق محفوظ است.</span><span>DESIGNED WITH INTENTION</span></div>
+  </footer>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="سبد خرید" aria-hidden="true">
+    <div class="drawer-heading"><div><p class="eyebrow">YOUR SELECTION</p><h2>سبد خرید</h2></div><button class="icon-button" id="cartClose" aria-label="بستن">×</button></div>
+    <div id="cartItems" class="cart-items"><p class="cart-empty">سبد خریدت هنوز خالی است.</p></div>
+    <div class="cart-summary"><div><span>جمع کل</span><strong id="cartTotal">۰ تومان</strong></div><button id="checkoutButton" class="solid-button" disabled>ادامه و ثبت سفارش</button><small>پرداخت آنلاین پس از اتصال درگاه رسمی فعال خواهد شد.</small></div>
+  </aside>
+
+  <dialog id="checkoutDialog" class="checkout-dialog">
+    <form id="checkoutForm">
+      <div class="drawer-heading"><div><p class="eyebrow">ORDER DETAILS</p><h2>اطلاعات تحویل</h2></div><button type="button" class="icon-button" id="checkoutClose">×</button></div>
+      <div class="form-grid">
+        <label>نام و نام خانوادگی<input name="customer_name" required maxlength="120"></label>
+        <label>شماره تماس<input name="phone" required inputmode="tel" maxlength="20"></label>
+        <label>استان<input name="province" required maxlength="100"></label>
+        <label>شهر<input name="city" required maxlength="100"></label>
+        <label class="full-field">نشانی کامل<textarea name="address" required rows="3" maxlength="2000"></textarea></label>
+        <label class="full-field">کد پستی (اختیاری)<input name="postal_code" inputmode="numeric" maxlength="20"></label>
+      </div>
+      <p class="checkout-note">در این مرحله سفارش برای هماهنگی ثبت می‌شود؛ پرداخت آنلاین هنوز فعال نیست.</p>
+      <button class="solid-button" type="submit" id="submitOrder">ثبت درخواست سفارش</button>
+      <p id="checkoutMessage" role="status"></p>
+    </form>
+  </dialog>
+  <script src="{{ url_for('static', filename='js/store.js') }}" defer></script>
+</body>
+</html>
