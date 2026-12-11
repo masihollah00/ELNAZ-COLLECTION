@@ -410,9 +410,17 @@ def admin_products():
     edit_id = request.args.get("edit", type=int)
     editing = db.session.get(Product, edit_id) if edit_id else None
     variants = json.loads(editing.variants_json or "{}") if editing else {}
+    try:
+        gallery_urls = json.loads(editing.gallery_json or "[]") if editing else []
+    except (TypeError, ValueError):
+        gallery_urls = []
+    if not isinstance(gallery_urls, list):
+        gallery_urls = []
     return render_template("admin_products.html", products=items, editing=editing,
                            sizes_value=", ".join(variants.get("sizes", [])),
-                           colors_value=", ".join(variants.get("colors", [])))
+                           colors_value=", ".join(variants.get("colors", [])),
+                           gallery_urls=gallery_urls,
+                           gallery_value="\\n".join(gallery_urls))
 
 
 @app.post("/admin/products/save")
