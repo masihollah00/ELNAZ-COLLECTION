@@ -1,0 +1,3 @@
+# Database migrations
+
+Run `flask --app app db upgrade` before starting the application. The initial baseline migration creates missing tables only and leaves tables created by the previous `db.create_all()` startup untouched.
