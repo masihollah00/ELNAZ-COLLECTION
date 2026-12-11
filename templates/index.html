@@ -87,7 +87,7 @@
 
   <footer class="site-footer">
     <div class="footer-brand"><a class="wordmark footer-wordmark" href="#"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><p>انتخابی دقیق برای استایلی ماندگار.</p></div>
-    <div><b>راهنمای خرید</b><a href="#shop">مجموعه‌ها</a><a href="#shop">روش‌های ارسال و بازگشت</a></div>
+    <div><b>راهنمای خرید</b><a href="#shop">مجموعه‌ها</a><button type="button" class="footer-action" id="trackOrderOpen">پیگیری سفارش</button><a href="#shop">روش‌های ارسال و بازگشت</a></div>
     <div><b>ارتباط با ما</b><a href="mailto:hello@elnazcollection.ir">ایمیل فروشگاه</a><a href="https://www.instagram.com/elnazcollection.ir/" target="_blank" rel="noopener noreferrer" aria-label="پشتیبانی و صفحه اینستاگرام الناز کالکشن">پشتیبانی در اینستاگرام ↗</a></div>
     <div class="footer-bottom"><span>© <span id="year"></span> ELNAZ COLLECTION · تمام حقوق محفوظ است.</span><span>DESIGNED WITH INTENTION</span></div>
   </footer>
@@ -98,6 +98,19 @@
     <div id="cartItems" class="cart-items"><p class="cart-empty">سبد خریدت هنوز خالی است.</p></div>
     <div class="cart-summary"><div><span>جمع کل</span><strong id="cartTotal">۰ تومان</strong></div><button id="checkoutButton" class="solid-button" disabled>ادامه و ثبت سفارش</button><small>پرداخت آنلاین پس از اتصال درگاه رسمی فعال خواهد شد.</small></div>
   </aside>
+
+  <dialog id="trackingDialog" class="checkout-dialog tracking-dialog" aria-label="پیگیری سفارش">
+    <form id="trackingForm">
+      <div class="drawer-heading"><div><p class="eyebrow">ORDER TRACKING</p><h2>پیگیری سفارش</h2></div><button type="button" class="icon-button" id="trackingClose" aria-label="بستن">×</button></div>
+      <p class="checkout-note">برای حفظ حریم خصوصی، کد سفارش و همان شماره تماسی را وارد کنید که هنگام ثبت سفارش نوشته‌اید.</p>
+      <div class="form-grid">
+        <label class="full-field">کد سفارش<input name="order_number" required maxlength="32" placeholder="ELN-XXXXXXXX" autocomplete="off"></label>
+        <label class="full-field">شماره تماس ثبت‌شده<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel"></label>
+      </div>
+      <button class="solid-button" id="trackSubmit" type="submit">بررسی وضعیت سفارش</button>
+      <div id="trackingResult" class="tracking-result" role="status" aria-live="polite"></div>
+    </form>
+  </dialog>
 
   <dialog id="productDialog" class="checkout-dialog product-dialog" aria-label="جزئیات محصول">
     <div class="drawer-heading"><div><p class="eyebrow">PRODUCT DETAILS</p><h2 id="detailTitle">جزئیات محصول</h2></div><button type="button" class="icon-button" id="detailClose" aria-label="بستن">×</button></div>
