@@ -36,4 +36,10 @@
 <div class="section-head"><h2>فهرست محصولات</h2><form method="get"><input name="q" value="{{request.args.get('q','')}}" placeholder="نام یا SKU"><button>جست‌وجو</button></form></div>
 <div class="table-wrap"><table><thead><tr><th>محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
 {% for p in products %}<tr><td><b>{{p.title}}</b><small>{{p.sku}}</small></td><td>{{{'women':'زنانه','men':'مردانه','kids':'بچگانه'}.get(p.category,p.category)}}</td><td>{{"{:,}".format(p.price_toman)}} تومان</td><td>{{p.stock_quantity}}</td><td>{{'منتشر' if p.is_active else 'پیش‌نویس'}}</td><td><a href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a> <form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger">بایگانی</button></form></td></tr>{% else %}<tr><td colspan="6">محصولی ثبت نشده است.</td></tr>{% endfor %}
-</tbody></table></div>{% endblock %}
+</tbody></table></div>
+<nav class="admin-pagination" aria-label="صفحه‌های محصولات">
+  {% if pagination.has_prev %}<a href="{{url_for('admin_products',page=pagination.prev_num,q=request.args.get('q',''))}}">← قبلی</a>{% endif %}
+  <span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} محصول</span>
+  {% if pagination.has_next %}<a href="{{url_for('admin_products',page=pagination.next_num,q=request.args.get('q',''))}}">بعدی →</a>{% endif %}
+</nav>
+{% endblock %}
