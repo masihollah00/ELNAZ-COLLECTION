@@ -715,7 +715,7 @@ def admin_orders():
 def admin_order_export():
     from flask import Response
     output = io.StringIO()
-    output.write("\\ufeff")
+    output.write("\ufeff")
     writer = csv.writer(output)
     writer.writerow(["order_number", "created_at", "customer_name", "phone", "province",
                      "city", "address", "postal_code", "items", "total_toman", "status"])
