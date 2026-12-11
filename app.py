@@ -503,7 +503,7 @@ def admin_products():
                            sizes_value=", ".join(variants.get("sizes", [])),
                            colors_value=", ".join(variants.get("colors", [])),
                            gallery_urls=gallery_urls,
-                           gallery_value="\\n".join(gallery_urls))
+                           gallery_value="\n".join(gallery_urls))
 
 
 @app.post("/admin/products/save")
