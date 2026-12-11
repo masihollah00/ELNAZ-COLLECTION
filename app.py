@@ -640,7 +640,7 @@ def info_page(slug):
     page = INFO_PAGES.get(slug)
     if not page:
         abort(404)
-    return render_template("info_page.html", page=page, page_slug=slug)
+    return render_template("info_page.html", page=page, page_slug=slug, current_year=datetime.now(timezone.utc).year)
 
 
 @app.get("/product/<slug>")
@@ -653,6 +653,7 @@ def product_page(slug):
         gallery, variants = [], {}
     if not isinstance(gallery, list):
         gallery = []
+    gallery = [url for url in gallery[:12] if isinstance(url, str) and url.startswith(("https://", "http://"))]
     if not isinstance(variants, dict):
         variants = {}
     return render_template("product_page.html", product=product,
