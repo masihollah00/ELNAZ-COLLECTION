@@ -7,11 +7,13 @@ from functools import wraps
 
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_sqlalchemy import SQLAlchemy
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from sqlalchemy import or_
 
 app = Flask(__name__)
 app.config.update(
-    SECRET_KEY=os.environ.get("SECRET_KEY", "local-development-key-change-me"),
+    SECRET_KEY=os.environ.get("SECRET_KEY") or "local-development-key-change-me",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
@@ -24,6 +26,7 @@ if database_url.startswith("postgres://"):
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
+limiter = Limiter(get_remote_address, app=app, default_limits=[], storage_uri=os.environ.get("RATELIMIT_STORAGE_URI", "memory://"))
 
 ORDER_STATUSES = {
     "pending": "در انتظار بررسی", "confirmed": "تأیید شده",
@@ -63,6 +66,26 @@ class Order(db.Model):
     total_toman = db.Column(db.BigInteger, nullable=False)
     status = db.Column(db.String(30), nullable=False, default="pending")
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class AuditLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    action = db.Column(db.String(80), nullable=False, index=True)
+    entity_type = db.Column(db.String(40), nullable=False)
+    entity_id = db.Column(db.String(80))
+    details = db.Column(db.String(500), nullable=False, default="")
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+def write_audit(action, entity_type, entity_id=None, details=""):
+    try:
+        db.session.add(AuditLog(action=action, entity_type=entity_type,
+                                entity_id=str(entity_id) if entity_id is not None else None,
+                                details=str(details)[:500]))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Audit log write failed")
 
 
 def owner_required(fn):
@@ -112,6 +135,7 @@ def health():
 
 
 @app.get("/api/v1/products")
+@limiter.limit("120 per minute")
 def products():
     query = Product.query.filter_by(is_active=True).filter(Product.stock_quantity > 0)
     category = request.args.get("category", "").strip()
@@ -145,6 +169,7 @@ def products():
 
 
 @app.post("/api/v1/orders")
+@limiter.limit("12 per minute")
 def create_order():
     data = request.get_json(silent=True) or {}
     required = ("customer_name", "phone", "province", "city", "address", "items")
@@ -187,6 +212,7 @@ def create_order():
         db.session.rollback()
         app.logger.exception("Order creation failed")
         return jsonify({"error": "ثبت سفارش موقتاً ممکن نیست؛ دوباره تلاش کنید."}), 500
+    write_audit("order_created", "order", order.id, f"شماره سفارش {order.order_number}")
     return jsonify({"order_number": order.order_number, "status": order.status,
                     "total_toman": total, "message": "درخواست سفارش ثبت شد."}), 201
 
@@ -199,6 +225,7 @@ def admin_login():
 
 
 @app.post("/admin/login")
+@limiter.limit("5 per minute")
 def admin_login_post():
     username = os.environ.get("ADMIN_USERNAME", "")
     password = os.environ.get("ADMIN_PASSWORD", "")
@@ -213,6 +240,7 @@ def admin_login_post():
     session.clear()
     session["owner_authenticated"] = True
     session.permanent = True
+    write_audit("owner_login", "admin", details="ورود موفق مدیر")
     flash("ورود موفقیت‌آمیز بود.", "success")
     return redirect(url_for("admin_dashboard"))
 
@@ -220,6 +248,7 @@ def admin_login_post():
 @app.post("/admin/logout")
 @owner_required
 def admin_logout():
+    write_audit("owner_logout", "admin", details="خروج مدیر")
     session.clear()
     return redirect(url_for("admin_login"))
 
@@ -285,6 +314,7 @@ def admin_product_save():
         product.variants_json = json.dumps({"sizes": sizes[:40], "colors": colors[:40]}, ensure_ascii=False)
         db.session.add(product)
         db.session.commit()
+        write_audit("product_saved", "product", product.id, f"SKU={product.sku}")
         flash("اطلاعات محصول ذخیره شد.", "success")
     except (ValueError, TypeError):
         db.session.rollback()
@@ -301,8 +331,10 @@ def admin_product_save():
 def admin_product_delete(product_id):
     product = db.session.get(Product, product_id)
     if product:
+        deleted_sku = product.sku
         db.session.delete(product)
         db.session.commit()
+        write_audit("product_deleted", "product", product_id, f"SKU={deleted_sku}")
         flash("محصول حذف شد.", "success")
     return redirect(url_for("admin_products"))
 
@@ -331,8 +363,10 @@ def admin_order_status(order_id):
             product = db.session.get(Product, row["product_id"])
             if product:
                 product.stock_quantity += int(row["quantity"])
+    old_status = order.status
     order.status = new_status
     db.session.commit()
+    write_audit("order_status_changed", "order", order.id, f"{old_status} -> {new_status}")
     flash("وضعیت سفارش به‌روزرسانی شد.", "success")
     return redirect(url_for("admin_orders"))
 
