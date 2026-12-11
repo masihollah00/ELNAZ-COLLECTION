@@ -27,6 +27,7 @@
     <div class="header-actions">
       <button class="icon-button" id="searchToggle" aria-label="جست‌وجو">⌕</button>
       <button class="icon-button favorite-toggle" id="favoritesToggle" aria-label="علاقه‌مندی‌ها">♡<span id="favoriteCount">۰</span></button>
+      <button class="icon-button compare-toggle" id="compareToggle" aria-label="مقایسه محصولات">⇄<span id="compareCount">۰</span></button>
       <button class="icon-button bag-button" id="cartToggle" aria-label="سبد خرید">♧<span id="cartCount">۰</span></button>
     </div>
   </header>
@@ -98,6 +99,11 @@
     <div id="cartItems" class="cart-items"><p class="cart-empty">سبد خریدت هنوز خالی است.</p></div>
     <div class="cart-summary"><div><span>جمع کل</span><strong id="cartTotal">۰ تومان</strong></div><button id="checkoutButton" class="solid-button" disabled>ادامه و ثبت سفارش</button><small>پرداخت آنلاین پس از اتصال درگاه رسمی فعال خواهد شد.</small></div>
   </aside>
+
+  <dialog id="compareDialog" class="checkout-dialog compare-dialog" aria-label="مقایسه محصولات">
+    <div class="drawer-heading"><div><p class="eyebrow">PRODUCT COMPARISON</p><h2>مقایسه محصولات</h2></div><button type="button" class="icon-button" id="compareClose" aria-label="بستن">×</button></div>
+    <div id="compareContent" class="compare-content"></div>
+  </dialog>
 
   <dialog id="trackingDialog" class="checkout-dialog tracking-dialog" aria-label="پیگیری سفارش">
     <form id="trackingForm">
