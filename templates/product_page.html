@@ -39,7 +39,7 @@
       <p class="eyebrow">{{ {'women':'WOMEN','men':'MEN','kids':'KIDS'}.get(product.category,'COLLECTION') }}</p>
       <h1>{{ product.title }}</h1><p class="product-page-sku">شناسه کالا: {{ product.sku }}</p>
       <p class="product-page-description">{{ product.description or "توضیحی برای این محصول ثبت نشده است." }}</p>
-      <strong class="product-page-price">{{ "{:,}".format(product.price_toman) }} تومان</strong>
+      <strong class="product-page-price">{% if product.compare_at_toman and product.compare_at_toman > product.price_toman %}<del>{{ "{:,}".format(product.compare_at_toman) }} تومان</del> {% endif %}{{ "{:,}".format(product.price_toman) }} تومان</strong>
       <p class="detail-stock">{{ "موجود · " ~ product.stock_quantity ~ " عدد" if product.stock_quantity > 0 else "فعلاً ناموجود" }}</p>
       {% if product.stock_quantity > 0 %}
       <form id="productPageAdd">
