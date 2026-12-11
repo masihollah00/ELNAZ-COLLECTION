@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from app import app, db, Product
+from app import app, db, Product, Coupon, Order, LoyaltyAccount
 
 
 class StoreApiTests(unittest.TestCase):
@@ -87,6 +87,60 @@ class StoreApiTests(unittest.TestCase):
         policy = self.client.get("/pages/privacy")
         self.assertEqual(policy.status_code, 200)
         self.assertIn("حریم خصوصی".encode(), policy.data)
+
+    def test_coupon_applies_server_side_and_limits_phone_usage(self):
+        coupon = Coupon(code="WELCOME10", discount_type="percent", discount_value=10,
+                        minimum_subtotal_toman=100000, maximum_discount_toman=20000,
+                        max_uses=5, per_phone_limit=1, is_active=True)
+        db.session.add(coupon)
+        db.session.commit()
+        payload = {
+            "customer_name": "مشتری آزمایشی", "phone": "09120000000",
+            "province": "تهران", "city": "تهران", "address": "نشانی آزمایشی",
+            "coupon_code": "welcome10",
+            "items": [{"product_id": self.product.id, "quantity": 1, "size": "M", "color": "کرم"}],
+        }
+        response = self.client.post("/api/v1/orders", json=payload)
+        self.assertEqual(response.status_code, 201)
+        data = response.get_json()
+        self.assertEqual(data["subtotal_toman"], 125000)
+        self.assertEqual(data["discount_toman"], 12500)
+        self.assertEqual(data["total_toman"], 112500)
+        db.session.refresh(coupon)
+        self.assertEqual(coupon.used_count, 1)
+        repeated = self.client.post("/api/v1/orders", json=payload)
+        self.assertEqual(repeated.status_code, 400)
+
+    def test_loyalty_points_are_awarded_once_on_delivery(self):
+        order = Order(
+            order_number="ELN-LOYALTYTEST", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی آزمایشی", items_json="[]", total_toman=125000,
+            subtotal_toman=125000, status="shipped"
+        )
+        db.session.add(order)
+        db.session.commit()
+        csrf = "test-csrf-token"
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = csrf
+        response = self.client.post(
+            f"/admin/orders/{order.id}/status",
+            data={"_csrf": csrf, "status": "delivered"},
+            follow_redirects=False
+        )
+        self.assertEqual(response.status_code, 302)
+        account = LoyaltyAccount.query.filter_by(phone="09120000000").first()
+        self.assertIsNotNone(account)
+        self.assertEqual(account.points, 12)
+        response = self.client.post(
+            f"/admin/orders/{order.id}/status",
+            data={"_csrf": csrf, "status": "delivered"},
+            follow_redirects=False
+        )
+        self.assertEqual(response.status_code, 302)
+        db.session.refresh(account)
+        self.assertEqual(account.points, 12)
 
     def test_order_reserves_stock_and_can_be_tracked(self):
         response = self.client.post("/api/v1/orders", json={
