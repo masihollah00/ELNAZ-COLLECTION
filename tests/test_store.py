@@ -97,7 +97,7 @@ class StoreApiTests(unittest.TestCase):
 
         tracked = self.client.post("/api/v1/orders/track", json={
             "order_number": order_number,
-            "phone": "09120000000",
+            "phone": "۰۹۱۲۰۰۰۰۰۰۰",
         })
         self.assertEqual(tracked.status_code, 200)
         self.assertEqual(tracked.get_json()["status"], "pending")
