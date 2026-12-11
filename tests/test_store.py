@@ -11,6 +11,8 @@ class StoreApiTests(unittest.TestCase):
             SQLALCHEMY_DATABASE_URI="sqlite://",
             SESSION_COOKIE_SECURE=False,
         )
+        self.app_context = app.app_context()
+        self.app_context.push()
         db.drop_all()
         db.create_all()
         self.client = app.test_client()
@@ -32,6 +34,7 @@ class StoreApiTests(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        self.app_context.pop()
 
     def test_product_detail_returns_variants(self):
         response = self.client.get(f"/api/v1/products/{self.product.id}")
@@ -52,6 +55,31 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         db.session.refresh(self.product)
         self.assertEqual(self.product.stock_quantity, 4)
+
+
+    def test_duplicate_cart_lines_cannot_oversell_stock(self):
+        response = self.client.post("/api/v1/orders", json={
+            "customer_name": "مشتری آزمایشی",
+            "phone": "۰۹۱۲۰۰۰۰۰۰۰",
+            "province": "تهران",
+            "city": "تهران",
+            "address": "نشانی آزمایشی",
+            "items": [
+                {"product_id": self.product.id, "quantity": 3, "size": "S", "color": "مشکی"},
+                {"product_id": self.product.id, "quantity": 3, "size": "M", "color": "کرم"},
+            ],
+        })
+        self.assertEqual(response.status_code, 409)
+        db.session.refresh(self.product)
+        self.assertEqual(self.product.stock_quantity, 4)
+
+    def test_product_page_and_policy_page_render(self):
+        product = self.client.get("/product/test-product")
+        self.assertEqual(product.status_code, 200)
+        self.assertIn("محصول آزمایشی".encode(), product.data)
+        policy = self.client.get("/pages/privacy")
+        self.assertEqual(policy.status_code, 200)
+        self.assertIn("حریم خصوصی".encode(), policy.data)
 
     def test_order_reserves_stock_and_can_be_tracked(self):
         response = self.client.post("/api/v1/orders", json={
