@@ -1,0 +1,86 @@
+import json
+import unittest
+
+from app import app, db, Product
+
+
+class StoreApiTests(unittest.TestCase):
+    def setUp(self):
+        app.config.update(
+            TESTING=True,
+            SQLALCHEMY_DATABASE_URI="sqlite://",
+            SESSION_COOKIE_SECURE=False,
+        )
+        db.drop_all()
+        db.create_all()
+        self.client = app.test_client()
+        self.product = Product(
+            sku="TEST-001",
+            slug="test-product",
+            title="محصول آزمایشی",
+            category="women",
+            description="توضیحات آزمایشی",
+            price_toman=125000,
+            image_url="https://example.com/product.jpg",
+            variants_json=json.dumps({"sizes": ["S", "M"], "colors": ["مشکی", "کرم"]}, ensure_ascii=False),
+            stock_quantity=4,
+            is_active=True,
+        )
+        db.session.add(self.product)
+        db.session.commit()
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+
+    def test_product_detail_returns_variants(self):
+        response = self.client.get(f"/api/v1/products/{self.product.id}")
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["variants"]["sizes"], ["S", "M"])
+        self.assertEqual(data["variants"]["colors"], ["مشکی", "کرم"])
+
+    def test_order_rejects_invalid_variant(self):
+        response = self.client.post("/api/v1/orders", json={
+            "customer_name": "مشتری آزمایشی",
+            "phone": "09120000000",
+            "province": "تهران",
+            "city": "تهران",
+            "address": "نشانی آزمایشی",
+            "items": [{"product_id": self.product.id, "quantity": 1, "size": "XXL", "color": "مشکی"}],
+        })
+        self.assertEqual(response.status_code, 400)
+        db.session.refresh(self.product)
+        self.assertEqual(self.product.stock_quantity, 4)
+
+    def test_order_reserves_stock_and_can_be_tracked(self):
+        response = self.client.post("/api/v1/orders", json={
+            "customer_name": "مشتری آزمایشی",
+            "phone": "09120000000",
+            "province": "تهران",
+            "city": "تهران",
+            "address": "نشانی خصوصی",
+            "items": [{"product_id": self.product.id, "quantity": 2, "size": "M", "color": "کرم"}],
+        })
+        self.assertEqual(response.status_code, 201)
+        order_number = response.get_json()["order_number"]
+        db.session.refresh(self.product)
+        self.assertEqual(self.product.stock_quantity, 2)
+
+        tracked = self.client.post("/api/v1/orders/track", json={
+            "order_number": order_number,
+            "phone": "09120000000",
+        })
+        self.assertEqual(tracked.status_code, 200)
+        self.assertEqual(tracked.get_json()["status"], "pending")
+        self.assertNotIn("address", tracked.get_json())
+
+        wrong_phone = self.client.post("/api/v1/orders/track", json={
+            "order_number": order_number,
+            "phone": "09121111111",
+        })
+        self.assertEqual(wrong_phone.status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
