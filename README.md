@@ -14,12 +14,18 @@ Premium Persian RTL fashion-commerce platform for women's, men's and children's 
 - Rate limits on public product and order APIs and admin login.
 - Versioned database schema with Flask-Migrate/Alembic; Render runs migrations before the web process.
 - Product creation, editing, publishing, SKU, price, sale price, stock, sizes and colors.
+- Secure multi-image product gallery uploads through Cloudinary, with image type, dimension and size checks.
+- Bulk CSV import/upsert for up to 2,000 real products, full CSV export and paginated owner catalogue.
+- SEO-friendly individual product pages with canonical/Open Graph metadata and Product structured data.
+- Persistent browser-side product comparison (up to four items) and favorites.
 - Public product detail API and responsive detail dialog with size/color selection.
 - Browser-local favorites list; no customer account or SMS dependency.
 - Server-side validation of selected product variants during order requests; selected size/color are stored in the order snapshot.
 - Order listing and status workflow with stock restoration on cancellation.
 - Customer order tracking by order number plus matching contact phone; the public response reveals status and totals only.
-- Basic robots.txt and sitemap.xml endpoints.
+- Dynamic sitemap containing active product pages and store information pages; robots.txt excludes the owner area.
+- Store information pages for delivery, returns, privacy, terms and brand story.
+- Database readiness probe at `/health`.
 - No SMS provider or SMS feature is included.
 
 ## Local setup
@@ -38,9 +44,11 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 1. Create a Blueprint from this repository.
 2. Ensure PostgreSQL is provisioned and `DATABASE_URL` is connected.
 3. Set `SECRET_KEY`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` as private environment variables.
-4. Build command: `pip install -r requirements.txt`
-5. Start command: `flask --app app db upgrade && gunicorn app:app`
-6. Confirm the service health endpoint: `/health`.
+4. For product image uploads, create a Cloudinary account and set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in Render. These are server-side secrets; never put them in browser code.
+5. For production rate limiting across restarts/instances, set `RATELIMIT_STORAGE_URI` to a managed Redis-compatible storage URL.
+6. Build command: `pip install -r requirements.txt`
+7. Start command: `flask --app app db upgrade && gunicorn app:app`
+8. Confirm the service health endpoint: `/health`; it checks database connectivity.
 
 ## Important launch requirements
 - Set a strong, unique admin password before deployment. Never commit secrets.
@@ -48,10 +56,10 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 - Payment is intentionally not enabled; choose and verify an Iranian payment provider later.
 - SMS is intentionally excluded.
 - Real product data, photographs, shipping terms, return policy, and customer support details must be supplied by the store owner.
-- Enamad, Torob, domain, shipping provider, and gift-service connections require the owner's verified accounts and approvals.
-- The current product editor accepts image URLs; secure image upload/storage and multiple product image management remain to be implemented.
+- Enamad, Torob feed onboarding, domain, shipping provider, payment gateway and gift-service connections require the owner's verified accounts, exact provider specifications and approvals. No unverified integration is represented as active.
+- Cloudinary image upload requires the three Cloudinary environment variables above. URL-based gallery images must use HTTPS.
 - The current order form is an order request flow, not a paid checkout.
 - Regression tests cover product details, variant validation, stock reservation, and private order tracking; GitHub Actions runs them on pushes and pull requests.
-- Before public launch, configure persistent rate-limit storage, managed database backups, stronger deployment monitoring, privacy/terms pages, and a security review.
+- Before public launch, configure persistent rate-limit storage, managed database backups, deployment monitoring, owner-approved delivery/returns wording, a security review, and verified product content.
 - Database migrations are versioned in `migrations/`; create future revisions with `flask --app app db migrate -m "describe change"` and apply with `flask --app app db upgrade`.
 - No fake inventory is seeded. Add only real, approved products.
