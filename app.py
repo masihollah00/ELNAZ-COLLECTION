@@ -53,6 +53,11 @@ ORDER_TRANSITIONS = {
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
 
+def normalize_digits(value):
+    digits = str(value or "")
+    return digits.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+
+
 def normalize_product_slug(value, fallback):
     candidate = str(value or fallback or "").strip().lower()
     slug = re.sub(r"[^a-z0-9]+", "-", candidate).strip("-")[:180]
@@ -308,12 +313,8 @@ def create_order():
     if not isinstance(data["items"], list) or not data["items"] or len(data["items"]) > 50:
         return jsonify({"error": "سبد خرید معتبر نیست."}), 400
 
-    def clean_digits(value):
-        digits = str(value or "")
-        return digits.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
-
     customer_name = str(data["customer_name"]).strip()
-    phone = clean_digits(data["phone"]).strip()
+    phone = normalize_digits(data["phone"]).strip()
     province = str(data["province"]).strip()
     city = str(data["city"]).strip()
     address = str(data["address"]).strip()
@@ -407,7 +408,7 @@ def create_order():
 def track_order():
     data = request.get_json(silent=True) or {}
     order_number = str(data.get("order_number", "")).strip().upper()[:32]
-    phone = str(data.get("phone", "")).strip()[:20]
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
     if not order_number or not phone:
         return jsonify({"error": "کد سفارش و شماره تماس را وارد کنید."}), 400
     order = Order.query.filter_by(order_number=order_number, phone=phone).first()
