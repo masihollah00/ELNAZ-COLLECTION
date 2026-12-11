@@ -21,7 +21,9 @@ Premium Persian RTL fashion-commerce platform for women's, men's and children's 
 - Public product detail API and responsive detail dialog with size/color selection.
 - Browser-local favorites list; no customer account or SMS dependency.
 - Server-side validation of selected product variants during order requests; selected size/color are stored in the order snapshot.
-- Order listing and status workflow with stock restoration on cancellation.
+- Searchable, paginated owner order management with CSV export.
+- Order status transitions are constrained to valid workflow steps; cancellation restores reserved stock once.
+- Product archiving preserves order history.
 - Customer order tracking by order number plus matching contact phone; the public response reveals status and totals only.
 - Dynamic sitemap containing active product pages and store information pages; robots.txt excludes the owner area.
 - Store information pages for delivery, returns, privacy, terms and brand story.
@@ -36,6 +38,7 @@ pip install -r requirements.txt
 export SECRET_KEY="use-a-long-random-secret"
 export ADMIN_USERNAME="your-owner-login"
 export ADMIN_PASSWORD="use-a-unique-strong-password"
+export COOKIE_SECURE=false  # only for local HTTP development
 python app.py
 ```
 Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
