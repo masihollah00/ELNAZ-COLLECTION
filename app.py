@@ -16,8 +16,10 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_migrate import Migrate
 from sqlalchemy import or_, text
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32),
     SESSION_COOKIE_HTTPONLY=True,
@@ -206,6 +208,24 @@ def from_json_filter(value):
 @app.context_processor
 def inject_template_helpers():
     return {"csrf_token": csrf_token, "order_statuses": ORDER_STATUSES, "order_transitions": ORDER_TRANSITIONS}
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
+        "form-action 'self'; img-src 'self' https: data:; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "script-src 'self' 'unsafe-inline'; connect-src 'self'; upgrade-insecure-requests"
+    )
+    return response
 
 
 @app.before_request
