@@ -61,7 +61,7 @@
       const item={product_id:{{ product.id }},title:{{ product.title|tojson }},price_toman:{{ product.price_toman }},quantity:1,size:values.get("size")||"",color:values.get("color")||""};
       let cart=[];try{const old=JSON.parse(localStorage.getItem("elnaz-cart")||"[]");if(Array.isArray(old))cart=old}catch{}
       const existing=cart.find(row=>row.product_id===item.product_id&&row.size===item.size&&row.color===item.color);
-      if(existing){if(existing.quantity>=20){document.getElementById("productPageMessage").textContent="حداکثر تعداد قابل افزودن ۲۰ عدد است.";return}existing.quantity++}
+      if(existing){if(existing.quantity>=Math.min(20,{{ product.stock_quantity }})){document.getElementById("productPageMessage").textContent="تعداد درخواستی از موجودی فعلی بیشتر است.";return}existing.quantity++}
       else cart.push(item);
       try{localStorage.setItem("elnaz-cart",JSON.stringify(cart));location.href="/?cart=1"}catch{document.getElementById("productPageMessage").textContent="مرورگر اجازه ذخیره سبد خرید را نمی‌دهد."}
     });
