@@ -1,0 +1,16 @@
+{% extends "admin_base.html" %}{% block title %}کدهای تخفیف{% endblock %}{% block content %}
+<div class="page-head"><div><p class="eyebrow">PROMOTIONS</p><h1>مدیریت کدهای تخفیف</h1><p class="muted">ساخت کد درصدی یا مبلغ ثابت با محدودیت مصرف و حداقل سبد خرید</p></div></div>
+<section class="panel"><h2>ساخت یا به‌روزرسانی کد</h2><form method="post" action="{{url_for('admin_coupon_save')}}" class="product-form">
+<input type="hidden" name="_csrf" value="{{csrf_token()}}">
+<label>کد تخفیف<input name="code" required maxlength="40" placeholder="WELCOME10" style="text-transform:uppercase"></label>
+<label>نوع تخفیف<select name="discount_type"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></label>
+<label>مقدار تخفیف<input name="discount_value" type="number" min="1" required></label>
+<label>حداقل مبلغ سبد (تومان)<input name="minimum_subtotal_toman" type="number" min="0" value="0"></label>
+<label>سقف تخفیف (تومان)<input name="maximum_discount_toman" type="number" min="0"></label>
+<label>حداکثر دفعات استفاده کل<input name="max_uses" type="number" min="1" placeholder="بدون محدودیت"></label>
+<label>سقف استفاده هر شماره<input name="per_phone_limit" type="number" min="1" value="1"></label>
+<label class="check"><input type="checkbox" name="is_active" checked> فعال باشد</label>
+<button class="primary wide" type="submit">ذخیره کد تخفیف</button></form></section>
+<section class="panel"><h2>کدهای ثبت‌شده</h2><div class="table-wrap"><table><thead><tr><th>کد</th><th>تخفیف</th><th>حداقل سبد</th><th>مصرف</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+{% for c in coupons %}<tr><td><b>{{c.code}}</b></td><td>{{c.discount_value}}{% if c.discount_type=='percent' %}٪{% else %} تومان{% endif %}</td><td>{{"{:,}".format(c.minimum_subtotal_toman)}}</td><td>{{c.used_count}}{% if c.max_uses %} / {{c.max_uses}}{% else %} / نامحدود{% endif %}</td><td>{{'فعال' if c.is_active else 'غیرفعال'}}</td><td><form method="post" action="{{url_for('admin_coupon_toggle',coupon_id=c.id)}}"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="primary" type="submit">{{'غیرفعال‌سازی' if c.is_active else 'فعال‌سازی'}}</button></form></td></tr>{% else %}<tr><td colspan="6">هنوز کدی ساخته نشده است.</td></tr>{% endfor %}
+</tbody></table></div></section>{% endblock %}
