@@ -262,6 +262,26 @@ def create_order():
                     "total_toman": total, "message": "درخواست سفارش ثبت شد."}), 201
 
 
+@app.post("/api/v1/orders/track")
+@limiter.limit("8 per minute")
+def track_order():
+    data = request.get_json(silent=True) or {}
+    order_number = str(data.get("order_number", "")).strip().upper()[:32]
+    phone = str(data.get("phone", "")).strip()[:20]
+    if not order_number or not phone:
+        return jsonify({"error": "کد سفارش و شماره تماس را وارد کنید."}), 400
+    order = Order.query.filter_by(order_number=order_number, phone=phone).first()
+    if not order:
+        return jsonify({"error": "سفارشی با این کد و شماره تماس پیدا نشد."}), 404
+    return jsonify({
+        "order_number": order.order_number,
+        "status": order.status,
+        "status_label": ORDER_STATUSES.get(order.status, "در حال بررسی"),
+        "created_at": order.created_at.isoformat(),
+        "total_toman": order.total_toman
+    })
+
+
 @app.get("/admin/login")
 def admin_login():
     if session.get("owner_authenticated"):
