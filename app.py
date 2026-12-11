@@ -586,6 +586,81 @@ def admin_audit():
     return render_template("admin_audit.html", logs=logs)
 
 
+
+INFO_PAGES = {
+    "shipping": {
+        "title": "روش‌های ارسال", "eyebrow": "DELIVERY INFORMATION",
+        "intro": "اطلاعات ارسال سفارش‌های ELNAZ COLLECTION",
+        "sections": [
+            ("هزینه و زمان ارسال", "هزینه و بازه تحویل بر اساس شهر، روش ارسال و شرایط سفارش تعیین می‌شود. پیش از تأیید نهایی سفارش، جزئیات با مشتری هماهنگ خواهد شد."),
+            ("نشانی تحویل", "لطفاً هنگام ثبت سفارش، استان، شهر و نشانی دقیق را وارد کنید. مسئولیت بررسی درستی نشانی واردشده بر عهده ثبت‌کننده سفارش است."),
+            ("پیگیری", "پس از ثبت سفارش، کد پیگیری نمایش داده می‌شود. وضعیت سفارش را می‌توانید از بخش «پیگیری سفارش» در سایت بررسی کنید.")
+        ]
+    },
+    "returns": {
+        "title": "بازگشت و تعویض", "eyebrow": "RETURNS & EXCHANGES",
+        "intro": "برای شفافیت در خرید، شرایط هر درخواست پیش از اقدام بررسی می‌شود.",
+        "sections": [
+            ("درخواست بررسی", "برای درخواست تعویض یا مرجوعی، کد سفارش و شرح موضوع را از طریق صفحه رسمی اینستاگرام فروشگاه ارسال کنید."),
+            ("شرایط کالا", "امکان رسیدگی به درخواست به وضعیت کالا، زمان ثبت درخواست و مقررات قابل‌اعمال بستگی دارد. شرایط دقیق پیش از نهایی‌کردن خرید باید از پشتیبانی استعلام شود."),
+            ("اطلاع‌رسانی", "تا زمانی که شرایط اختصاصی فروشگاه به‌صورت رسمی اعلام نشده، هیچ مهلت یا تضمین مرجوعی ساختگی در این صفحه درج نمی‌شود.")
+        ]
+    },
+    "privacy": {
+        "title": "حریم خصوصی", "eyebrow": "PRIVACY",
+        "intro": "اطلاعات فقط برای رسیدگی به درخواست خرید و ارتباط مرتبط با سفارش در این سامانه دریافت می‌شود.",
+        "sections": [
+            ("اطلاعات دریافتی", "نام، شماره تماس، نشانی تحویل و جزئیات اقلام سفارش برای ثبت و پیگیری درخواست خرید دریافت می‌شود."),
+            ("پیامک", "این فروشگاه در حال حاضر از سامانه پیامکی یا ارسال پیامک تبلیغاتی استفاده نمی‌کند."),
+            ("دسترسی و نگهداری", "اطلاعات سفارش در پایگاه داده فروشگاه نگهداری می‌شود و دسترسی مدیریتی به بخش سفارش‌ها محدود به صاحب فروشگاه است. برای درخواست اصلاح اطلاعات، از پشتیبانی رسمی استفاده کنید.")
+        ]
+    },
+    "terms": {
+        "title": "شرایط استفاده", "eyebrow": "TERMS OF SERVICE",
+        "intro": "ثبت درخواست در سایت به معنی ثبت اطلاعات اولیه سفارش است و تا زمان تأیید فروشگاه، خرید نهایی یا پرداخت‌شده محسوب نمی‌شود.",
+        "sections": [
+            ("قیمت و موجودی", "قیمت و موجودی در زمان ثبت درخواست از اطلاعات سامانه خوانده می‌شود. تأیید نهایی سفارش پس از بررسی فروشگاه انجام خواهد شد."),
+            ("پرداخت", "پرداخت آنلاین هنوز در این نسخه فعال نشده است. اطلاعات کارت یا رمز بانکی را در فرم سایت وارد نکنید."),
+            ("اطلاعات محصول", "تصاویر، توضیحات، سایزبندی و مشخصات هر کالا باید پیش از انتشار توسط صاحب فروشگاه بررسی و تأیید شوند.")
+        ]
+    },
+    "about": {
+        "title": "درباره الناز کالکشن", "eyebrow": "OUR STORY",
+        "intro": "ELNAZ COLLECTION مجموعه‌ای برای انتخاب آگاهانه پوشاک زنانه، مردانه و بچگانه است.",
+        "sections": [
+            ("نگاه ما", "تمرکز فروشگاه بر ارائه اطلاعات روشن، انتخاب راحت و تجربه خرید منظم است."),
+            ("پشتیبانی", "برای پرسش درباره محصولات و سفارش‌ها، از صفحه رسمی اینستاگرام elnazcollection.ir استفاده کنید.")
+        ]
+    }
+}
+
+
+@app.get("/pages/<slug>")
+def info_page(slug):
+    page = INFO_PAGES.get(slug)
+    if not page:
+        abort(404)
+    return render_template("info_page.html", page=page, page_slug=slug)
+
+
+@app.get("/product/<slug>")
+def product_page(slug):
+    product = Product.query.filter_by(slug=slug, is_active=True).first_or_404()
+    try:
+        gallery = json.loads(product.gallery_json or "[]")
+        variants = json.loads(product.variants_json or "{}")
+    except (TypeError, ValueError):
+        gallery, variants = [], {}
+    if not isinstance(gallery, list):
+        gallery = []
+    if not isinstance(variants, dict):
+        variants = {}
+    return render_template("product_page.html", product=product,
+                           gallery=gallery[:12],
+                           sizes=variants.get("sizes", []) if isinstance(variants.get("sizes", []), list) else [],
+                           colors=variants.get("colors", []) if isinstance(variants.get("colors", []), list) else [])
+
+
 @app.get("/robots.txt")
 def robots():
     return "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: " + request.url_root.rstrip("/") + "/sitemap.xml\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
@@ -594,8 +669,13 @@ def robots():
 @app.get("/sitemap.xml")
 def sitemap():
     from flask import Response
+    from xml.sax.saxutils import escape
     root = request.url_root.rstrip("/")
-    xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + root + '/</loc></url></urlset>'
+    urls = [root + "/", root + "/pages/shipping", root + "/pages/returns",
+            root + "/pages/privacy", root + "/pages/terms", root + "/pages/about"]
+    urls.extend(root + url_for("product_page", slug=p.slug) for p in Product.query.filter_by(is_active=True).all())
+    entries = "".join("<url><loc>" + escape(url) + "</loc></url>" for url in urls)
+    xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + entries + '</urlset>'
     return Response(xml, mimetype="application/xml")
 
 
