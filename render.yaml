@@ -3,7 +3,7 @@ services:
     name: elnaz-collection
     runtime: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    startCommand: flask --app app db upgrade && gunicorn app:app
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
