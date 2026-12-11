@@ -51,6 +51,7 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 - Enamad, Torob, domain, shipping provider, and gift-service connections require the owner's verified accounts and approvals.
 - The current product editor accepts image URLs; secure image upload/storage and multiple product image management remain to be implemented.
 - The current order form is an order request flow, not a paid checkout.
-- Before public launch, add automated tests, persistent rate-limit storage, managed database backups, stronger deployment monitoring, privacy/terms pages, and a security review.
+- Regression tests cover product details, variant validation, stock reservation, and private order tracking; GitHub Actions runs them on pushes and pull requests.
+- Before public launch, configure persistent rate-limit storage, managed database backups, stronger deployment monitoring, privacy/terms pages, and a security review.
 - Database migrations are versioned in `migrations/`; create future revisions with `flask --app app db migrate -m "describe change"` and apply with `flask --app app db upgrade`.
 - No fake inventory is seeded. Add only real, approved products.
