@@ -1,6 +1,6 @@
 const state = {
   category:"all", search:"", sort:"newest", page:1, pages:1, products:[],
-  cart:loadCart(), favorites:loadFavorites(), favoritesOnly:false
+  cart:loadCart(), favorites:loadFavorites(), compare:loadCompare(), favoritesOnly:false
 };
 const $ = (id) => document.getElementById(id);
 const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
@@ -8,10 +8,13 @@ const money = (value) => faNumber(value) + " تومان";
 function readStorage(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||"null");return value??fallback}catch{return fallback}}
 function loadCart(){const rows=readStorage("elnaz-cart",[]);return Array.isArray(rows)?rows:[]}
 function loadFavorites(){const ids=readStorage("elnaz-favorites",[]);return Array.isArray(ids)?ids.map(Number).filter(Number.isInteger):[]}
+function loadCompare(){const ids=readStorage("elnaz-compare",[]);return Array.isArray(ids)?[...new Set(ids.map(Number).filter(Number.isInteger))].slice(0,4):[]}
+function saveCompare(){try{localStorage.setItem("elnaz-compare",JSON.stringify(state.compare))}catch{}renderCompareCount();renderProducts()}
 function saveCart(){try{localStorage.setItem("elnaz-cart",JSON.stringify(state.cart))}catch{}renderCart()}
 function saveFavorites(){try{localStorage.setItem("elnaz-favorites",JSON.stringify(state.favorites))}catch{}if(state.favoritesOnly){state.page=1;state.products=[];loadProducts()}else renderProducts();renderFavoriteCount()}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderFavoriteCount(){$("favoriteCount").textContent=faNumber(state.favorites.length);$("favoritesToggle").classList.toggle("active",state.favoritesOnly)}
+function renderCompareCount(){$("compareCount").textContent=faNumber(state.compare.length);$("compareToggle").classList.toggle("active",state.compare.length>0)}
 async function loadProducts(append=false){
   const grid=$("productGrid");
   if(!append)grid.innerHTML='<div class="catalog-empty"><span class="empty-mark">EC</span><h3>در حال دریافت مجموعه...</h3></div>';
@@ -41,8 +44,10 @@ function renderProducts(){
   grid.querySelectorAll(".add-to-cart").forEach(b=>b.addEventListener("click",()=>addToCart(Number(b.dataset.id))));
   grid.querySelectorAll(".detail-open").forEach(b=>b.addEventListener("click",()=>openProduct(Number(b.dataset.id))));
   grid.querySelectorAll("[data-favorite]").forEach(b=>b.addEventListener("click",()=>toggleFavorite(Number(b.dataset.favorite))));
+  grid.querySelectorAll("[data-compare]").forEach(b=>b.addEventListener("click",()=>toggleCompare(Number(b.dataset.compare))));
 }
 function toggleFavorite(id){state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];saveFavorites()}
+function toggleCompare(id){if(state.compare.includes(id))state.compare=state.compare.filter(x=>x!==id);else if(state.compare.length>=4){alert("حداکثر ۴ محصول را می‌توانید مقایسه کنید.");return}else state.compare.push(id);saveCompare()}
 function addToCart(id,options={}){
   const product=state.products.find(p=>p.id===id);if(!product)return;
   const row=state.cart.find(x=>x.product_id===id&&x.size===(options.size||"")&&x.color===(options.color||""));
@@ -59,8 +64,9 @@ async function openProduct(id){
     if(!response.ok)throw new Error("محصول در دسترس نیست.");
     const p=await response.json();$("detailTitle").textContent=p.title;
     const sizes=p.variants?.sizes||[],colors=p.variants?.colors||[];
-    const image=p.image_url||p.gallery?.[0]||"";
-    content.innerHTML='<div class="detail-layout"><div class="detail-image">'+(image?'<img src="'+escapeHtml(image)+'" alt="'+escapeHtml(p.title)+'">':'<span class="product-placeholder">ELNAZ</span>')+'</div><div class="detail-copy"><p class="eyebrow">'+({women:"WOMEN",men:"MEN",kids:"KIDS"}[p.category]||"COLLECTION")+'</p><h3>'+escapeHtml(p.title)+'</h3><p class="detail-sku">شناسه کالا: '+escapeHtml(p.sku)+'</p><p class="detail-description">'+escapeHtml(p.description||"توضیحی برای این محصول ثبت نشده است.")+'</p><strong class="detail-price">'+money(p.price_toman)+'</strong><p class="detail-stock">'+(p.is_available?"موجود · "+faNumber(p.stock_quantity)+" عدد":"فعلاً ناموجود")+'</p>'+(sizes.length?'<label class="variant-field">انتخاب سایز<select id="detailSize" required><option value="">انتخاب کنید</option>'+sizes.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>').join("")+'</select></label>':"")+(colors.length?'<label class="variant-field">انتخاب رنگ<select id="detailColor" required><option value="">انتخاب کنید</option>'+colors.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>').join("")+'</select></label>':"")+'<button class="solid-button" id="detailAdd" '+(!p.is_available?"disabled":"")+'>'+(p.is_available?"افزودن به سبد خرید":"ناموجود")+'</button><p id="detailError" class="detail-error" role="status"></p></div></div>';
+    const gallery=[...new Set([p.image_url,...(p.gallery||[])].filter(Boolean))].slice(0,12);const image=gallery[0]||"";
+    content.innerHTML='<div class="detail-layout"><div><div class="detail-image">'+(image?'<img id="detailMainImage" src="'+escapeHtml(image)+'" alt="'+escapeHtml(p.title)+'">':'<span class="product-placeholder">ELNAZ</span>')+'</div><div class="detail-thumbnails">'+gallery.map((url,i)=>'<button type="button" data-image-index="'+i+'" aria-label="نمایش تصویر '+(i+1)+'"><img src="'+escapeHtml(url)+'" alt=""></button>').join("")+'</div></div><div class="detail-copy"><p class="eyebrow">'+({women:"WOMEN",men:"MEN",kids:"KIDS"}[p.category]||"COLLECTION")+'</p><h3>'+escapeHtml(p.title)+'</h3><p class="detail-sku">شناسه کالا: '+escapeHtml(p.sku)+'</p><p class="detail-description">'+escapeHtml(p.description||"توضیحی برای این محصول ثبت نشده است.")+'</p><strong class="detail-price">'+money(p.price_toman)+'</strong><p class="detail-stock">'+(p.is_available?"موجود · "+faNumber(p.stock_quantity)+" عدد":"فعلاً ناموجود")+'</p>'+(sizes.length?'<label class="variant-field">انتخاب سایز<select id="detailSize" required><option value="">انتخاب کنید</option>'+sizes.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>').join("")+'</select></label>':"")+(colors.length?'<label class="variant-field">انتخاب رنگ<select id="detailColor" required><option value="">انتخاب کنید</option>'+colors.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>').join("")+'</select></label>':"")+'<button class="solid-button" id="detailAdd" '+(!p.is_available?"disabled":"")+'>'+(p.is_available?"افزودن به سبد خرید":"ناموجود")+'</button><p id="detailError" class="detail-error" role="status"></p></div></div>';
+    content.querySelectorAll("[data-image-index]").forEach(b=>b.addEventListener("click",()=>{$("detailMainImage").src=gallery[Number(b.dataset.imageIndex)];content.querySelectorAll("[data-image-index]").forEach(x=>x.classList.toggle("active",x===b))}));
     $("detailAdd")?.addEventListener("click",()=>{
       const size=$("detailSize")?.value||"",color=$("detailColor")?.value||"";
       if(sizes.length&&!size){$("detailError").textContent="لطفاً سایز را انتخاب کنید.";return}
@@ -106,6 +112,20 @@ $("mobileMenu").addEventListener("click",()=>$("mainNav").classList.toggle("open
 $("searchToggle").addEventListener("click",()=>{$("searchInput").focus();$("shop").scrollIntoView({behavior:"smooth"})});
 $("detailClose").addEventListener("click",()=>$("productDialog").close());
 
+$("compareToggle").addEventListener("click",()=>{$("compareDialog").showModal();renderCompare()});
+$("compareClose").addEventListener("click",()=>$("compareDialog").close());
+async function renderCompare(){
+  const target=$("compareContent");
+  if(!state.compare.length){target.innerHTML='<p class="cart-empty">برای مقایسه، از نشان ⇄ روی محصولات استفاده کنید.</p>';return}
+  target.innerHTML='<p class="cart-empty">در حال آماده‌سازی مقایسه...</p>';
+  const products=await Promise.all(state.compare.map(async id=>{try{const r=await fetch("/api/v1/products/"+id);return r.ok?await r.json():null}catch{return null}}));
+  const rows=products.filter(Boolean);
+  if(!rows.length){target.textContent="محصولی برای مقایسه در دسترس نیست.";return}
+  target.innerHTML='<div class="compare-grid">'+rows.map(p=>'<article class="compare-card"><button type="button" class="compare-remove" data-remove-compare="'+p.id+'">حذف ×</button>'+(p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="'+escapeHtml(p.title)+'">':'<div class="compare-placeholder">ELNAZ</div>')+'<h3>'+escapeHtml(p.title)+'</h3><strong>'+money(p.price_toman)+'</strong><p>شناسه: '+escapeHtml(p.sku)+'</p><p>دسته: '+({women:"زنانه",men:"مردانه",kids:"بچگانه"}[p.category]||"—")+'</p><p>موجودی: '+faNumber(p.stock_quantity)+'</p><p>سایزها: '+escapeHtml((p.variants?.sizes||[]).join("، ")||"ثبت نشده")+'</p><p>رنگ‌ها: '+escapeHtml((p.variants?.colors||[]).join("، ")||"ثبت نشده")+'</p></article>').join("")+'</div>';
+  target.querySelectorAll("[data-remove-compare]").forEach(b=>b.addEventListener("click",()=>{state.compare=state.compare.filter(id=>id!==Number(b.dataset.removeCompare));saveCompare();renderCompare()}));
+}
+
+
 $("trackOrderOpen").addEventListener("click",()=>{$("trackingResult").textContent="";$("trackingDialog").showModal()});
 $("trackingClose").addEventListener("click",()=>$("trackingDialog").close());
 $("trackingForm").addEventListener("submit",async e=>{
@@ -135,4 +155,4 @@ $("checkoutForm").addEventListener("submit",async e=>{
   }catch(err){message.textContent=err.message||"خطا در ارتباط با سرور."}
   finally{button.disabled=false;button.textContent="ثبت درخواست سفارش"}
 });
-$("year").textContent=new Date().getFullYear();renderCart();renderFavoriteCount();loadProducts();
+$("year").textContent=new Date().getFullYear();renderCart();renderFavoriteCount();renderCompareCount();loadProducts();
