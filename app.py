@@ -371,6 +371,13 @@ def admin_order_status(order_id):
     return redirect(url_for("admin_orders"))
 
 
+@app.get("/admin/audit")
+@owner_required
+def admin_audit():
+    logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(250).all()
+    return render_template("admin_audit.html", logs=logs)
+
+
 @app.get("/robots.txt")
 def robots():
     return "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: " + request.url_root.rstrip("/") + "/sitemap.xml\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
