@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="{{ page.intro }}">
+  <meta name="theme-color" content="#f7f4f0">
+  <title>{{ page.title }} | ELNAZ COLLECTION</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+</head>
+<body class="info-page">
+  <header class="site-header"><a class="wordmark" href="/"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><a class="primary-link" href="/">بازگشت به فروشگاه ←</a></header>
+  <main class="info-main">
+    <p class="eyebrow">{{ page.eyebrow }}</p><h1>{{ page.title }}</h1><p class="info-intro">{{ page.intro }}</p>
+    {% for heading,body in page.sections %}
+    <section class="info-section"><h2>{{ heading }}</h2><p>{{ body }}</p></section>
+    {% endfor %}
+    <a class="solid-button info-contact" href="https://www.instagram.com/elnazcollection.ir/" target="_blank" rel="noopener noreferrer">ارتباط با پشتیبانی فروشگاه در اینستاگرام ↗</a>
+  </main>
+  <footer class="info-footer">© {{ current_year }} ELNAZ COLLECTION</footer>
+</body></html>
