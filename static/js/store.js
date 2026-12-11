@@ -67,5 +67,4 @@ $("checkoutForm").addEventListener("submit",async e=>{
   }catch(err){message.textContent=err.message||"خطا در ارتباط با سرور."}
   finally{button.disabled=false;button.textContent="ثبت درخواست سفارش"}
 });
-$("newsletterForm").addEventListener("submit",e=>{e.preventDefault();$("newsletterMessage").textContent="سرویس خبرنامه هنوز متصل نشده است؛ در این مرحله اطلاعات شما ذخیره نمی‌شود."});
 $("year").textContent=new Date().getFullYear();renderCart();loadProducts();
