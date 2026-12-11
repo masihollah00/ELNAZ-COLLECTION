@@ -269,50 +269,91 @@ def product_detail(product_id):
 @limiter.limit("12 per minute")
 def create_order():
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "اطلاعات سفارش معتبر نیست."}), 400
     required = ("customer_name", "phone", "province", "city", "address", "items")
     if any(not data.get(key) for key in required):
         return jsonify({"error": "لطفاً همه اطلاعات ضروری سفارش را تکمیل کنید."}), 400
     if not isinstance(data["items"], list) or not data["items"] or len(data["items"]) > 50:
         return jsonify({"error": "سبد خرید معتبر نیست."}), 400
-    normalized, total = [], 0
+
+    def clean_digits(value):
+        digits = str(value or "")
+        return digits.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+
+    customer_name = str(data["customer_name"]).strip()
+    phone = clean_digits(data["phone"]).strip()
+    province = str(data["province"]).strip()
+    city = str(data["city"]).strip()
+    address = str(data["address"]).strip()
+    postal_code = clean_digits(data.get("postal_code", "")).strip()
+    if not customer_name or len(customer_name) > 120 or len(phone) < 7 or len(phone) > 20:
+        return jsonify({"error": "نام یا شماره تماس معتبر نیست."}), 400
+    if any(ch not in "+0123456789()- " for ch in phone):
+        return jsonify({"error": "شماره تماس فقط باید شامل رقم و نشانه‌های مجاز باشد."}), 400
+    if not province or len(province) > 100 or not city or len(city) > 100 or len(address) > 2000 or len(postal_code) > 20:
+        return jsonify({"error": "اطلاعات نشانی معتبر نیست."}), 400
+
+    product_totals = {}
+    line_totals = {}
     try:
         for row in data["items"]:
+            if not isinstance(row, dict):
+                return jsonify({"error": "یکی از اقلام سبد خرید معتبر نیست."}), 400
             product_id, quantity = int(row.get("product_id")), int(row.get("quantity"))
-            if quantity < 1 or quantity > 20:
+            if product_id < 1 or quantity < 1 or quantity > 20:
                 return jsonify({"error": "تعداد هر کالا باید بین ۱ تا ۲۰ باشد."}), 400
+            selected_size = str(row.get("size", "")).strip()[:30]
+            selected_color = str(row.get("color", "")).strip()[:40]
+            key = (product_id, selected_size, selected_color)
+            line_totals[key] = line_totals.get(key, 0) + quantity
+            product_totals[product_id] = product_totals.get(product_id, 0) + quantity
+        if any(quantity > 20 for quantity in line_totals.values()) or any(quantity > 100 for quantity in product_totals.values()):
+            return jsonify({"error": "تعداد درخواستی یک کالا بیش از حد مجاز است."}), 400
+
+        products_by_id = {}
+        for product_id, requested_quantity in product_totals.items():
             product = Product.query.filter_by(id=product_id, is_active=True).with_for_update().first()
-            if not product or product.stock_quantity < quantity:
+            if not product or product.stock_quantity < requested_quantity:
+                db.session.rollback()
                 return jsonify({"error": "موجودی یکی از کالاها کافی نیست؛ سبد را بررسی کنید."}), 409
             try:
-                available_variants = json.loads(product.variants_json or "{}")
+                variants = json.loads(product.variants_json or "{}")
             except (TypeError, ValueError):
-                available_variants = {}
-            selected_size = str(row.get("size", "")).strip()
-            selected_color = str(row.get("color", "")).strip()
-            sizes = available_variants.get("sizes", []) if isinstance(available_variants, dict) else []
-            colors = available_variants.get("colors", []) if isinstance(available_variants, dict) else []
+                variants = {}
+            if not isinstance(variants, dict):
+                variants = {}
+            products_by_id[product_id] = (product, variants)
+
+        normalized, total = [], 0
+        for (product_id, selected_size, selected_color), quantity in line_totals.items():
+            product, variants = products_by_id[product_id]
+            sizes = variants.get("sizes", []) if isinstance(variants.get("sizes", []), list) else []
+            colors = variants.get("colors", []) if isinstance(variants.get("colors", []), list) else []
             if sizes and selected_size not in sizes:
+                db.session.rollback()
                 return jsonify({"error": "لطفاً سایز معتبر هر محصول را انتخاب کنید."}), 400
             if colors and selected_color not in colors:
+                db.session.rollback()
                 return jsonify({"error": "لطفاً رنگ معتبر هر محصول را انتخاب کنید."}), 400
-            normalized.append({"product_id": product.id, "sku": product.sku, "title": product.title,
-                               "size": selected_size, "color": selected_color,
-                               "unit_price_toman": product.price_toman, "quantity": quantity})
+            normalized.append({
+                "product_id": product.id, "sku": product.sku, "title": product.title,
+                "size": selected_size, "color": selected_color,
+                "unit_price_toman": product.price_toman, "quantity": quantity
+            })
             total += product.price_toman * quantity
-        import secrets
+
+        for product_id, requested_quantity in product_totals.items():
+            products_by_id[product_id][0].stock_quantity -= requested_quantity
+
         order = Order(
             order_number="ELN-" + secrets.token_hex(4).upper(),
-            customer_name=str(data["customer_name"]).strip()[:120],
-            phone=str(data["phone"]).strip()[:20],
-            province=str(data["province"]).strip()[:100],
-            city=str(data["city"]).strip()[:100],
-            address=str(data["address"]).strip()[:2000],
-            postal_code=str(data.get("postal_code", "")).strip()[:20],
-            items_json=json.dumps(normalized, ensure_ascii=False), total_toman=total
+            customer_name=customer_name, phone=phone,
+            province=province, city=city, address=address,
+            postal_code=postal_code,
+            items_json=json.dumps(normalized, ensure_ascii=False),
+            total_toman=total
         )
-        for row in normalized:
-            product = db.session.get(Product, row["product_id"])
-            product.stock_quantity -= row["quantity"]
         db.session.add(order)
         db.session.commit()
     except (TypeError, ValueError):
@@ -322,9 +363,12 @@ def create_order():
         db.session.rollback()
         app.logger.exception("Order creation failed")
         return jsonify({"error": "ثبت سفارش موقتاً ممکن نیست؛ دوباره تلاش کنید."}), 500
+
     write_audit("order_created", "order", order.id, f"شماره سفارش {order.order_number}")
-    return jsonify({"order_number": order.order_number, "status": order.status,
-                    "total_toman": total, "message": "درخواست سفارش ثبت شد."}), 201
+    return jsonify({
+        "order_number": order.order_number, "status": order.status,
+        "total_toman": total, "message": "درخواست سفارش ثبت شد."
+    }), 201
 
 
 @app.post("/api/v1/orders/track")
