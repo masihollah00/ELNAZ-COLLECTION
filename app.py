@@ -172,6 +172,34 @@ def products():
     })
 
 
+@app.get("/api/v1/products/<int:product_id>")
+@limiter.limit("180 per minute")
+def product_detail(product_id):
+    product = Product.query.filter_by(id=product_id, is_active=True).first_or_404()
+    try:
+        gallery = json.loads(product.gallery_json or "[]")
+        variants = json.loads(product.variants_json or "{}")
+    except (TypeError, ValueError):
+        gallery, variants = [], {}
+    if not isinstance(gallery, list):
+        gallery = []
+    if not isinstance(variants, dict):
+        variants = {}
+    return jsonify({
+        "id": product.id, "sku": product.sku, "slug": product.slug,
+        "title": product.title, "category": product.category,
+        "description": product.description, "price_toman": product.price_toman,
+        "compare_at_toman": product.compare_at_toman, "image_url": product.image_url,
+        "gallery": [str(url)[:1000] for url in gallery[:12] if isinstance(url, str)],
+        "variants": {
+            "sizes": [str(x)[:30] for x in variants.get("sizes", [])[:40] if isinstance(x, str)],
+            "colors": [str(x)[:40] for x in variants.get("colors", [])[:40] if isinstance(x, str)]
+        },
+        "stock_quantity": product.stock_quantity,
+        "is_available": product.stock_quantity > 0
+    })
+
+
 @app.post("/api/v1/orders")
 @limiter.limit("12 per minute")
 def create_order():
