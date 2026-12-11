@@ -185,7 +185,7 @@ def from_json_filter(value):
 
 @app.context_processor
 def inject_template_helpers():
-    return {"csrf_token": csrf_token, "order_statuses": ORDER_STATUSES}
+    return {"csrf_token": csrf_token, "order_statuses": ORDER_STATUSES, "order_transitions": ORDER_TRANSITIONS}
 
 
 @app.before_request
@@ -204,7 +204,13 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "service": "elnaz-collection"})
+    try:
+        db.session.execute(db.text("SELECT 1"))
+        return jsonify({"status": "ok", "database": "ok", "service": "elnaz-collection"}), 200
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Health check database probe failed")
+        return jsonify({"status": "degraded", "database": "unavailable", "service": "elnaz-collection"}), 503
 
 
 @app.get("/api/v1/products")
