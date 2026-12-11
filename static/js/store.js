@@ -9,13 +9,14 @@ function readStorage(key,fallback){try{const value=JSON.parse(localStorage.getIt
 function loadCart(){const rows=readStorage("elnaz-cart",[]);return Array.isArray(rows)?rows:[]}
 function loadFavorites(){const ids=readStorage("elnaz-favorites",[]);return Array.isArray(ids)?ids.map(Number).filter(Number.isInteger):[]}
 function saveCart(){try{localStorage.setItem("elnaz-cart",JSON.stringify(state.cart))}catch{}renderCart()}
-function saveFavorites(){try{localStorage.setItem("elnaz-favorites",JSON.stringify(state.favorites))}catch{}renderProducts();renderFavoriteCount()}
+function saveFavorites(){try{localStorage.setItem("elnaz-favorites",JSON.stringify(state.favorites))}catch{}if(state.favoritesOnly){state.page=1;state.products=[];loadProducts()}else renderProducts();renderFavoriteCount()}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderFavoriteCount(){$("favoriteCount").textContent=faNumber(state.favorites.length);$("favoritesToggle").classList.toggle("active",state.favoritesOnly)}
 async function loadProducts(append=false){
   const grid=$("productGrid");
   if(!append)grid.innerHTML='<div class="catalog-empty"><span class="empty-mark">EC</span><h3>در حال دریافت مجموعه...</h3></div>';
   const params=new URLSearchParams({page:String(state.page),per_page:"24",sort:state.sort});
+  if(state.favoritesOnly)params.set("ids",state.favorites.join(","));
   if(state.category!=="all")params.set("category",state.category);
   if(state.search)params.set("q",state.search);
   try{
@@ -23,7 +24,7 @@ async function loadProducts(append=false){
     if(!response.ok)throw new Error("catalog");
     const data=await response.json();state.pages=data.pages;state.products=append?state.products.concat(data.items):data.items;
     renderProducts();$("resultCount").textContent=faNumber(data.total)+" محصول";
-    $("loadMore").hidden=state.page>=state.pages||state.favoritesOnly;
+    $("loadMore").hidden=state.page>=state.pages;
   }catch{
     grid.innerHTML='<div class="catalog-empty"><span class="empty-mark">EC</span><h3>ارتباط با فروشگاه برقرار نشد</h3><p>لطفاً اتصال اینترنت را بررسی و دوباره تلاش کنید.</p><button class="text-button" id="retryProducts">تلاش دوباره ←</button></div>';
     $("retryProducts")?.addEventListener("click",()=>loadProducts());
@@ -95,9 +96,9 @@ document.querySelectorAll(".main-nav [data-category]").forEach(a=>a.addEventList
 $("loadMore").addEventListener("click",()=>{state.page++;loadProducts(true)});
 $("favoritesToggle").addEventListener("click",()=>{
   state.favoritesOnly=!state.favoritesOnly;
-  if(state.favoritesOnly){state.category="all";state.search="";$("searchInput").value="";$("sortSelect").value="newest";state.sort="newest";state.page=1;state.products=[];loadProducts()}
-  else renderProducts();
-  renderFavoriteCount();$("loadMore").hidden=state.favoritesOnly||state.page>=state.pages;
+  state.page=1;state.products=[];
+  if(state.favoritesOnly){state.category="all";state.search="";$("searchInput").value="";$("sortSelect").value="newest";state.sort="newest"}
+  loadProducts();renderFavoriteCount();
   $("shop").scrollIntoView({behavior:"smooth"});
 });
 $("cartToggle").addEventListener("click",openCart);$("cartClose").addEventListener("click",closeCart);$("drawerBackdrop").addEventListener("click",closeCart);
