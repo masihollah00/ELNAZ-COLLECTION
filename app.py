@@ -80,6 +80,13 @@ def csrf_token():
     return session["_csrf"]
 
 
+@app.template_filter("from_json")
+def from_json_filter(value):
+    try:
+        return json.loads(value or "{}")
+    except (TypeError, ValueError):
+        return {}
+
 @app.context_processor
 def inject_template_helpers():
     return {"csrf_token": csrf_token, "order_statuses": ORDER_STATUSES}
@@ -243,7 +250,10 @@ def admin_products():
     items = query.order_by(Product.created_at.desc()).limit(300).all()
     edit_id = request.args.get("edit", type=int)
     editing = db.session.get(Product, edit_id) if edit_id else None
-    return render_template("admin_products.html", products=items, editing=editing)
+    variants = json.loads(editing.variants_json or "{}") if editing else {}
+    return render_template("admin_products.html", products=items, editing=editing,
+                           sizes_value=", ".join(variants.get("sizes", [])),
+                           colors_value=", ".join(variants.get("colors", [])))
 
 
 @app.post("/admin/products/save")
