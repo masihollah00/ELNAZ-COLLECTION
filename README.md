@@ -10,6 +10,9 @@ Premium Persian RTL fashion-commerce platform for women's, men's and children's 
 - PostgreSQL support; SQLite for local development.
 - Private owner login, session protection and CSRF validation for admin forms.
 - Owner dashboard with catalogue, stock and order metrics.
+- Owner-only audit trail for logins, product changes, order creation and order status changes.
+- Rate limits on public product and order APIs and admin login.
+- Versioned database schema with Flask-Migrate/Alembic; Render runs migrations before the web process.
 - Product creation, editing, publishing, SKU, price, sale price, stock, sizes and colors.
 - Order listing and status workflow with stock restoration on cancellation.
 - Basic robots.txt and sitemap.xml endpoints.
@@ -32,7 +35,7 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 2. Ensure PostgreSQL is provisioned and `DATABASE_URL` is connected.
 3. Set `SECRET_KEY`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` as private environment variables.
 4. Build command: `pip install -r requirements.txt`
-5. Start command: `gunicorn app:app`
+5. Start command: `flask --app app db upgrade && gunicorn app:app`
 6. Confirm the service health endpoint: `/health`.
 
 ## Important launch requirements
@@ -44,5 +47,6 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 - Enamad, Torob, domain, shipping provider, and gift-service connections require the owner's verified accounts and approvals.
 - The current product editor accepts image URLs; secure image upload/storage and multiple product image management remain to be implemented.
 - The current order form is an order request flow, not a paid checkout.
-- Before public launch, add database migrations, automated tests, rate limiting, audit logs, stronger deployment monitoring, privacy/terms pages, and security review.
+- Before public launch, add automated tests, persistent rate-limit storage, managed database backups, stronger deployment monitoring, privacy/terms pages, and a security review.
+- Database migrations are versioned in `migrations/`; create future revisions with `flask --app app db migrate -m "describe change"` and apply with `flask --app app db upgrade`.
 - No fake inventory is seeded. Add only real, approved products.
