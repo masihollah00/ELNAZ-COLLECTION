@@ -2,3 +2,8 @@
 .catalog-tools{margin:24px 0}.catalog-import-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}.catalog-import-form input{max-width:320px;font-size:10px}.catalog-export{font-size:10px;color:var(--rose);border-bottom:1px solid #d8c3bd;padding:7px}.catalog-tools>small{font-size:9px;color:var(--muted)}.admin-pagination{display:flex;justify-content:center;align-items:center;gap:18px;padding:20px;font-size:10px;color:var(--muted)}.admin-pagination a{color:var(--rose);border:1px solid var(--line);padding:8px 13px}
 
 .order-filters{margin-bottom:20px}.order-filters form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.order-filters label{font-size:10px;color:var(--muted);min-width:180px}.order-filters input,.order-filters select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);background:#fff}.order-filters a{font-size:10px;color:var(--muted);padding:10px}
+
+.service-status{display:inline-block;padding:6px 9px;font-size:9px;white-space:nowrap;border:1px solid var(--line)}
+.service-status-ready{color:#426d50;background:#f1f7f1;border-color:#dbe9dc}
+.service-status-pending{color:#8b6c42;background:#fbf6ed;border-color:#eee1c8}
+.service-status-excluded{color:#817a73;background:#f5f3f0}
