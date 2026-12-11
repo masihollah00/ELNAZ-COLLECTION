@@ -14,6 +14,9 @@ Premium Persian RTL fashion-commerce platform for women's, men's and children's 
 - Rate limits on public product and order APIs and admin login.
 - Versioned database schema with Flask-Migrate/Alembic; Render runs migrations before the web process.
 - Product creation, editing, publishing, SKU, price, sale price, stock, sizes and colors.
+- Public product detail API and responsive detail dialog with size/color selection.
+- Browser-local favorites list; no customer account or SMS dependency.
+- Server-side validation of selected product variants during order requests; selected size/color are stored in the order snapshot.
 - Order listing and status workflow with stock restoration on cancellation.
 - Basic robots.txt and sitemap.xml endpoints.
 - No SMS provider or SMS feature is included.
