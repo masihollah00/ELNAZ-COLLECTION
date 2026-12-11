@@ -51,6 +51,15 @@ ORDER_TRANSITIONS = {
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
 
+def normalize_product_slug(value, fallback):
+    candidate = str(value or fallback or "").strip().lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", candidate).strip("-")[:180]
+    if not slug:
+        digest = hashlib.sha256(str(fallback).encode("utf-8")).hexdigest()[:12]
+        slug = "product-" + digest
+    return slug
+
+
 def valid_public_image_url(value):
     value = str(value or "").strip()
     if not value:
@@ -504,7 +513,7 @@ def admin_product_save():
         if not title or not sku or category not in {"women", "men", "kids"} or price < 0 or stock < 0:
             raise ValueError("اطلاعات پایه محصول معتبر نیست.")
         product.title, product.sku, product.category = title[:220], sku[:80], category
-        product.slug = request.form.get("slug", "").strip()[:180] or sku.lower().replace(" ", "-")
+        product.slug = normalize_product_slug(request.form.get("slug", ""), sku)
         product.description = request.form.get("description", "").strip()[:10000]
         product.price_toman, product.stock_quantity = price, stock
         compare = request.form.get("compare_at_toman", "").strip()
@@ -612,7 +621,7 @@ def admin_product_import():
             seen_skus.add(sku)
             if compare is not None and compare < price:
                 raise ValueError(f"قیمت قبل از تخفیف در ردیف {index} نامعتبر است.")
-            slug = str(row.get("slug", "")).strip()[:180] or sku.lower().replace(" ", "-")
+            slug = normalize_product_slug(row.get("slug", ""), sku)
             image_url = valid_public_image_url(row.get("image_url", ""))
             gallery = []
             for item in str(row.get("gallery_urls", "")).split("|"):
