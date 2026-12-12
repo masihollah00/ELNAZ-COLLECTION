@@ -196,3 +196,117 @@
  .support-reply-form label:first-child,.support-reply-form button{grid-column:auto}
  .support-reply-form button{width:100%}
 }
+
+/* ELNAZ ADMIN — ten-point control suite refinement */
+/* 01 · Settings overview */
+.admin-config-head .admin-store-link{letter-spacing:1.5px}
+.config-intro-grid{gap:12px}
+.config-intro-grid>article{position:relative;overflow:hidden;min-height:120px;padding:20px;background:#fff;border:1px solid #e8dfd8;box-shadow:0 7px 22px #39271c08}
+.config-intro-grid>article:after{content:"";position:absolute;left:-25px;bottom:-40px;width:110px;height:110px;border:1px solid #b9857d28;border-radius:50%;box-shadow:0 0 0 15px #b9857d08}
+.config-intro-grid>article>b{font:22px Georgia,serif;color:#76564d}
+.config-intro-grid>article>b small{font:10px Tahoma;color:#8e7c72}
+.config-intro-grid>article>small{line-height:1.9}
+/* 02 · Service health cards */
+.config-panel{border-color:#e8dfd8;box-shadow:0 8px 26px #39271c08}
+.config-section-heading{align-items:flex-start}
+.config-service-list{gap:9px}
+.config-service-row{display:grid;grid-template-columns:minmax(150px,.8fr) auto minmax(200px,1.5fr);align-items:center;gap:14px;padding:14px 16px;background:#fbf9f6;border:1px solid #eee7e1}
+.config-service-row>p{margin:0;color:#897d75;line-height:1.9}
+.config-live-label{padding:7px 10px;background:#f3eee9;color:#886c60;border:1px solid #e8dfd8;font-size:8px;letter-spacing:1.5px}
+/* 03 · Shipping and readiness */
+.config-shipping-grid>div{background:#faf7f4;border:1px solid #eee6df}
+.config-checklist>div{padding:14px 16px;border:1px solid #eee6df;background:#fbf9f6}
+.config-host-note{background:#f4efea;border:1px solid #e9dfd7}
+/* 04 · Coupon campaign overview */
+.coupon-overview{gap:11px}
+.coupon-overview article{position:relative;overflow:hidden;padding:18px;background:#fff;border:1px solid #e8dfd8;box-shadow:0 7px 22px #39271c08}
+.coupon-overview article b{font:28px Georgia,serif;color:#805e54}
+.coupon-editor{border:1px solid #e8dfd8;box-shadow:0 8px 26px #39271c08}
+.coupon-form label{gap:8px}
+.coupon-form input,.coupon-form select{min-height:42px;border:1px solid #e4dad2;background:#fcfaf8}
+.coupon-form input:focus,.coupon-form select:focus{outline:0;border-color:#b9857d;box-shadow:0 0 0 3px #b9857d20}
+.coupon-card{border:1px solid #e8dfd8;box-shadow:0 8px 22px #39271c08;transition:transform .18s,box-shadow .18s}
+.coupon-card:hover{transform:translateY(-2px);box-shadow:0 13px 28px #39271c10}
+.coupon-card>header{background:#f8f4f0}
+.coupon-code{letter-spacing:2px}
+.coupon-edit-link,.coupon-card footer button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:9px 13px}
+/* 05 · Audit security summary */
+.audit-security-stats{gap:12px}
+.audit-security-stats article{padding:19px;background:#fff;border:1px solid #e8dfd8;box-shadow:0 7px 22px #39271c08}
+.audit-security-stats article strong{font:28px Georgia,serif;color:#805e54;font-variant-numeric:tabular-nums}
+.audit-notice{border-right:3px solid #b9857d;background:#f8f3ee;line-height:2}
+.audit-table-wrap{border:1px solid #e8dfd8}
+.audit-table-wrap th{background:#eee8e2;color:#655951}
+.audit-table-wrap td{line-height:1.9;overflow-wrap:anywhere}
+.audit-event{display:inline-flex;padding:5px 8px;background:#f1ece7;border:1px solid #e8dfd8;font-size:9px}
+.audit-event-success{background:#eef4ee;border-color:#dbe8db;color:#52745a}
+.audit-event-failed{background:#fbefed;border-color:#f0d8d3;color:#a34f46}
+/* 06 · Product review moderation */
+.review-stars{margin:14px 20px 8px;color:#b48671}
+.review-body{margin:0 20px 18px;line-height:2.1}
+.review-actions{align-items:center;flex-wrap:wrap;border-top:1px solid #eee7e1;background:#fbf9f6}
+.review-actions button{min-height:39px;padding:10px 15px;border-radius:2px}
+.review-actions form+form button{border-color:#e4d8d2;color:#8d5f57;background:#fff}
+/* 07 · Dashboard hierarchy */
+.admin-dashboard-head{margin-bottom:20px}
+.admin-stats-grid{gap:11px}
+.admin-stat-card{min-height:135px;border:1px solid #e8dfd8;box-shadow:0 7px 22px #39271c08;transition:transform .18s,box-shadow .18s}
+a.admin-stat-card:hover{transform:translateY(-2px);box-shadow:0 13px 28px #39271c10}
+.admin-stat-label{line-height:1.8}
+.admin-stat-card strong{font-variant-numeric:tabular-nums}
+.admin-quick-actions>div{border:1px solid #e8dfd8;background:#fff;transition:border-color .18s,transform .18s}
+.admin-quick-actions>div:hover{border-color:#c49b8d;transform:translateY(-1px)}
+.admin-quick-actions a{color:#8e6a60}
+.admin-table-wrap{border:1px solid #e8dfd8}
+.admin-table-wrap th{background:#eee8e2;color:#655951}
+.admin-empty-row{padding:28px!important}
+/* 08 · Consistent action and focus states */
+.admin-main :where(a,button,input,select,textarea):focus-visible,.login-card :where(a,button,input):focus-visible{outline:2px solid #a97a70;outline-offset:3px}
+.admin-main a,.admin-main button{touch-action:manipulation}
+.admin-main :where(button,a){text-underline-offset:3px}
+.admin-main .section-head{align-items:flex-end}
+/* 09 · Responsive data tables and cards */
+@media(max-width:980px){
+ .config-service-row{grid-template-columns:minmax(130px,.8fr) auto}
+ .config-service-row>p{grid-column:1/-1}
+ .admin-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ .config-intro-grid{grid-template-columns:1fr 1fr}
+ .config-intro-grid>article{min-height:106px;padding:13px}
+ .config-intro-grid>article>b{font-size:18px;overflow-wrap:anywhere}
+ .config-service-row{grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:12px}
+ .config-service-row>p{grid-column:1/-1;font-size:9px}
+ .config-section-heading{flex-direction:column}
+ .config-shipping-grid{grid-template-columns:1fr}
+ .config-checklist{grid-template-columns:1fr}
+ .coupon-overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .coupon-overview article{padding:12px 9px}
+ .coupon-overview article b{font-size:22px}
+ .coupon-form{grid-template-columns:1fr}
+ .coupon-card{min-width:0}
+ .coupon-card footer{gap:8px}
+ .coupon-card footer>*{flex:1}
+ .audit-security-stats{grid-template-columns:1fr 1fr}
+ .audit-security-stats article{padding:13px}
+ .audit-security-stats article strong{font-size:23px}
+ .admin-stats-grid{grid-template-columns:1fr 1fr}
+ .admin-stat-card{min-height:116px;padding:14px}
+ .admin-quick-actions{grid-template-columns:1fr}
+ .admin-quick-actions>div{min-width:0}
+ .review-actions{padding:12px}
+ .review-actions form{flex:1}
+ .review-actions button{width:100%}
+}
+@media(max-width:420px){
+ .config-intro-grid{grid-template-columns:1fr}
+ .coupon-overview article span{font-size:8px}
+ .coupon-overview article b{font-size:19px}
+ .audit-security-stats{grid-template-columns:1fr}
+ .admin-stats-grid{grid-template-columns:1fr 1fr}
+}
+/* 10 · Motion preferences and stable rendering */
+@media(prefers-reduced-motion:reduce){
+ .coupon-card,.admin-stat-card,.admin-quick-actions>div{transition:none!important}
+ .coupon-card:hover,.admin-stat-card:hover,.admin-quick-actions>div:hover{transform:none}
+}
