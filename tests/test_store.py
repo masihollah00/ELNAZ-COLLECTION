@@ -559,7 +559,7 @@ class StoreApiTests(unittest.TestCase):
         response = self.client.get("/static/js/store.js")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"function renderCheckoutReview", response.data)
-        self.assertIn(b"پیگیری همین سفارش", response.data)
+        self.assertIn("پیگیری همین سفارش".encode(), response.data)
         self.assertIn(b"aria-label", response.data)
 
 if __name__ == "__main__":
