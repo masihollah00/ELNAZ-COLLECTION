@@ -6,7 +6,7 @@
 <label>نام محصول<input name="title" required maxlength="220" value="{{editing.title if editing else ''}}"></label>
 <label>شناسه کالا (SKU)<input name="sku" required maxlength="80" value="{{editing.sku if editing else ''}}"></label>
 <label>نشانی یکتا<input name="slug" maxlength="180" value="{{editing.slug if editing else ''}}"></label>
-<label>دسته‌بندی<select name="category">{% for key,label in [('women','زنانه'),('men','مردانه'),('kids','بچگانه')] %}<option value="{{key}}" {% if editing and editing.category==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
+<label>دسته‌بندی<select name="category">{% for key,label in [('women','زنانه'),('men','مردانه'),('underwear','لباس زیر'),('hair_accessories','اکسسوری مو')] %}<option value="{{key}}" {% if editing and editing.category==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
 <label>قیمت به تومان<input name="price_toman" type="number" min="0" required value="{{editing.price_toman if editing else ''}}"></label>
 <label>قیمت قبل از تخفیف<input name="compare_at_toman" type="number" min="0" value="{{editing.compare_at_toman if editing and editing.compare_at_toman else ''}}"></label>
 <label>تعداد موجودی<input name="stock_quantity" type="number" min="0" value="{{editing.stock_quantity if editing else 0}}" required></label>
@@ -31,11 +31,11 @@
     <a class="catalog-export" href="{{url_for('admin_product_export')}}">دریافت خروجی کامل CSV ↓</a>
     <a class="catalog-export" href="{{url_for('static',filename='products-import-template.csv')}}">دریافت الگوی CSV ↓</a>
   </form>
-  <small>دسته‌ها: women، men، kids · ستون‌های اصلی: title، sku، category، price_toman، stock_quantity</small>
+  <small>دسته‌ها: women، men، underwear، hair_accessories · ستون‌های اصلی: title، sku، category، price_toman، stock_quantity</small>
 </section>
 <div class="section-head"><h2>فهرست محصولات</h2><form method="get"><input name="q" value="{{request.args.get('q','')}}" placeholder="نام یا SKU"><button>جست‌وجو</button></form></div>
 <div class="table-wrap"><table><thead><tr><th>محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
-{% for p in products %}<tr><td><b>{{p.title}}</b><small>{{p.sku}}</small></td><td>{{{'women':'زنانه','men':'مردانه','kids':'بچگانه'}.get(p.category,p.category)}}</td><td>{{"{:,}".format(p.price_toman)}} تومان</td><td>{{p.stock_quantity}}</td><td>{{'منتشر' if p.is_active else 'پیش‌نویس'}}</td><td><a href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a> <form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger">بایگانی</button></form></td></tr>{% else %}<tr><td colspan="6">محصولی ثبت نشده است.</td></tr>{% endfor %}
+{% for p in products %}<tr><td><b>{{p.title}}</b><small>{{p.sku}}</small></td><td>{{{'women':'زنانه','men':'مردانه','kids':'لباس زیر','underwear':'لباس زیر','hair_accessories':'اکسسوری مو'}.get(p.category,p.category)}}</td><td>{{"{:,}".format(p.price_toman)}} تومان</td><td>{{p.stock_quantity}}</td><td>{{'منتشر' if p.is_active else 'پیش‌نویس'}}</td><td><a href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a> <form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger">بایگانی</button></form></td></tr>{% else %}<tr><td colspan="6">محصولی ثبت نشده است.</td></tr>{% endfor %}
 </tbody></table></div>
 <nav class="admin-pagination" aria-label="صفحه‌های محصولات">
   {% if pagination.has_prev %}<a href="{{url_for('admin_products',page=pagination.prev_num,q=request.args.get('q',''))}}">← قبلی</a>{% endif %}
