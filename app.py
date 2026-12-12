@@ -26,7 +26,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
     PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
-    MAX_CONTENT_LENGTH=35 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=45 * 1024 * 1024,  # 8 images × 5 MB plus multipart overhead
 )
 database_url = os.environ.get("DATABASE_URL", "sqlite:///elnaz_collection.db")
 if database_url.startswith("postgres://"):
