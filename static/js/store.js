@@ -176,10 +176,22 @@ $("trackingForm").addEventListener("submit",async e=>{
 $("checkoutButton").addEventListener("click",()=>{closeCart();renderCheckoutReview();$("checkoutDialog").showModal()});
 $("checkoutClose").addEventListener("click",()=>$("checkoutDialog").close());
 $("checkoutForm").addEventListener("submit",async e=>{
-  e.preventDefault();const button=$("submitOrder"),message=$("checkoutMessage");button.disabled=true;button.textContent="در حال ثبت...";
+  e.preventDefault();
+  if(!state.cart.length){$("checkoutMessage").textContent="سبد خرید خالی است؛ ابتدا محصولی انتخاب کنید.";return}
+  const button=$("submitOrder"),message=$("checkoutMessage");button.disabled=true;button.textContent="در حال ثبت...";message.replaceChildren();
   const form=new FormData(e.currentTarget),payload=Object.fromEntries(form.entries());payload.items=state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,size:x.size||"",color:x.color||""}));payload.coupon_code=String(payload.coupon_code||"").trim().toUpperCase();
-  try{const response=await fetch("/api/v1/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||"ثبت سفارش انجام نشد.");
-    message.textContent=result.message+" کد پیگیری: "+result.order_number+(result.discount_toman?" · تخفیف: "+money(result.discount_toman):"")+(result.shipping_toman?" · ارسال: "+money(result.shipping_toman):"");state.cart=[];saveCart();e.currentTarget.reset();
+  try{
+    const response=await fetch("/api/v1/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result=await response.json();if(!response.ok)throw new Error(result.error||"ثبت سفارش انجام نشد.");
+    const success=document.createElement("section");success.className="order-success";
+    const mark=document.createElement("span");mark.className="order-success-mark";mark.textContent="✓";
+    const title=document.createElement("h3");title.textContent="درخواست سفارش ثبت شد";
+    const detail=document.createElement("p");detail.textContent=(result.message||"درخواست خرید شما ثبت شد.")+" کد سفارش: "+result.order_number;
+    const total=document.createElement("strong");total.textContent="مبلغ نهایی ثبت‌شده: "+money(result.total_toman);
+    const track=document.createElement("button");track.type="button";track.className="text-button order-track-shortcut";track.textContent="پیگیری همین سفارش ←";
+    track.addEventListener("click",()=>{$("trackingForm").elements.order_number.value=result.order_number;$("trackingForm").elements.phone.value=payload.phone;$("trackingResult").textContent="";$("checkoutDialog").close();$("trackingDialog").showModal()});
+    success.append(mark,title,detail,total,track);message.replaceChildren(success);
+    state.cart=[];saveCart();e.currentTarget.reset();
   }catch(err){message.textContent=err.message||"خطا در ارتباط با سرور."}
   finally{button.disabled=false;button.textContent="ثبت درخواست سفارش"}
 });
