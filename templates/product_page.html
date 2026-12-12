@@ -52,6 +52,7 @@
   {% if product.image_url %}<meta name="twitter:image" content="{{ product.image_url }}">{% endif %}
   <title>{{ product.title }} | ELNAZ COLLECTION</title>
   <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/detail-refinement.css') }}">
   <script type="application/ld+json">{{ product_schema|tojson }}</script>
   <script type="application/ld+json">{{ breadcrumb_schema|tojson }}</script>
 </head>
