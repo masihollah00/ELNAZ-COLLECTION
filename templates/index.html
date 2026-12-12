@@ -14,8 +14,8 @@
 <body>
   <div class="announcement">پوشاک منتخب؛ جزئیاتی که تفاوت می‌سازند <span>✦</span> ELNAZ COLLECTION</div>
   <header class="site-header">
-    <button class="icon-button mobile-menu" id="mobileMenu" aria-label="باز کردن منو">☰</button>
-    <nav class="main-nav" id="mainNav">
+    <button class="icon-button mobile-menu" id="mobileMenu" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mainNav">☰</button>
+    <nav class="main-nav" id="mainNav" aria-label="ناوبری اصلی">
       <a href="#shop" data-category="women">زنانه</a>
       <a href="#shop" data-category="men">مردانه</a>
       <a href="#shop" data-category="underwear">لباس زیر</a>
@@ -213,5 +213,6 @@
     </form>
   </dialog>
   <script src="{{ url_for('static', filename='js/store.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/header-nav.js') }}" defer></script>
 </body>
 </html>
