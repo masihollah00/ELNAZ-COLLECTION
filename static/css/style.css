@@ -165,3 +165,54 @@ body{background:#fbf9f6;color:#211b1a;font-size:14px}
  .activation-card{min-height:0;padding:20px}
  .site-footer{padding:44px 7% 20px;gap:28px 14px}
 }
+
+
+/* ELNAZ COLLECTION — premium product detail */
+.product-announcement{display:flex;align-items:center;justify-content:center;gap:8px}
+.product-announcement span{color:#d0a18d;letter-spacing:2px}
+.product-site-header{display:flex;justify-content:space-between}
+.product-page-main{grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);column-gap:clamp(35px,6vw,88px);row-gap:22px;align-items:start}
+.product-breadcrumb{grid-column:1/-1;display:flex;gap:10px;align-items:center;color:#a0958e;font-size:10px;padding-bottom:10px}
+.product-breadcrumb a{color:#756963;text-decoration:none}.product-breadcrumb a:hover{color:var(--rose)}
+.product-page-gallery{min-width:0}
+.product-image-stage{background:#eee8e2;min-height:450px;display:grid;place-items:center;overflow:hidden}
+.product-page-main-image{width:100%;height:min(68vw,680px);min-height:450px;object-fit:contain;mix-blend-mode:multiply}
+.product-page-thumbs button{width:74px;height:86px;opacity:.72;transition:opacity .2s,border-color .2s}
+.product-page-thumbs button.active,.product-page-thumbs button:hover{opacity:1;border-color:var(--rose)}
+.product-page-info{position:sticky;top:28px;padding:18px 0}
+.product-category-label{letter-spacing:3px;color:var(--rose)}
+.product-page-info h1{line-height:1.55}
+.product-page-price-wrap{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:22px}
+.product-page-price{margin:0;color:#342724;font-size:24px}
+.product-page-price small{font-size:11px;font-weight:400;color:#827775}
+.product-page-price del{display:block;color:#a69a93;font-size:12px;font-weight:400;margin-bottom:8px}
+.product-saving{font-size:9px;color:#8f5753;background:#f0e5df;padding:7px 10px}
+.product-page-info .detail-stock{display:flex;align-items:center;gap:8px;margin:18px 0}
+.stock-dot{width:7px;height:7px;border-radius:50%;background:#66856c;display:inline-block}
+.detail-stock.out-of-stock .stock-dot{background:#ad7770}
+.product-page-description{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0;margin:20px 0;font-size:13px;line-height:2.35}
+.product-buy-form{display:grid;gap:2px}
+.product-add-button{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;font-size:12px}
+.product-assurances{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-top:1px solid var(--line);margin-top:30px;padding-top:20px}
+.product-assurances>div{display:flex;gap:8px;align-items:flex-start}
+.product-assurances>div>span{font:10px Georgia;color:var(--rose)}
+.product-assurances p{margin:0;display:grid;gap:5px}
+.product-assurances b{font-size:10px;font-weight:600}
+.product-assurances small{font-size:8px;line-height:1.8;color:var(--muted)}
+.product-page-back{font-size:10px;text-decoration:none}
+.product-unavailable{padding:15px;background:#eee8e2;color:#786b65;font-size:11px}
+.product-page-placeholder{display:flex;flex-direction:column;gap:10px;letter-spacing:5px}
+.product-page-placeholder span{font:42px Georgia;color:#8f5753}
+.product-page-placeholder small{font-size:9px}
+@media(max-width:700px){
+ .product-page-main{grid-template-columns:1fr;width:90%;margin:28px auto 55px;gap:18px}
+ .product-breadcrumb{grid-column:1}
+ .product-page-info{position:static;padding:8px 0}
+ .product-image-stage{min-height:300px}
+ .product-page-main-image{height:95vw;min-height:300px;max-height:520px}
+ .product-page-price{font-size:21px}
+ .product-assurances{gap:7px}
+ .product-assurances>div{gap:5px}
+ .product-assurances b{font-size:9px}
+ .product-assurances small{font-size:7px}
+}
