@@ -194,3 +194,28 @@ a.admin-stat-card:hover{transform:translateY(-3px);border-color:#c79b87}
 .coupon-edit-link{background:#f2e9e4;color:#8f5753}.coupon-disable-button{background:#f8ecea;color:#9b5b54}.coupon-enable-button{background:#edf4ed;color:#55785a}
 @media(max-width:900px){.coupon-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.admin-coupons-head{align-items:flex-start;flex-direction:column;gap:12px}.coupon-overview{gap:6px}.coupon-overview article{align-items:flex-start;flex-direction:column;gap:8px;padding:11px}.coupon-overview span{font-size:9px}.coupon-overview b{font-size:19px}.coupon-editor{padding:17px 13px}.coupon-form{grid-template-columns:1fr}.coupon-list{grid-template-columns:1fr}.coupon-card{padding:15px}}
+
+
+/* ELNAZ ADMIN — configuration center */
+.admin-config-head{align-items:flex-end}.config-intro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:18px}
+.config-intro-grid article{display:grid;gap:8px;padding:17px;background:#fff;border:1px solid var(--line)}
+.config-kicker{font-size:8px;letter-spacing:1.3px;color:#a38b7e}.config-intro-grid article>b{font:18px Georgia;color:#8f5753}
+.config-intro-grid article>b small{font:9px Tahoma;color:var(--muted)}.config-intro-grid article>small{font-size:9px;color:var(--muted)}
+.config-panel{padding:23px;margin-bottom:16px}.config-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.config-section-heading h2{margin:5px 0;font-size:16px}.config-section-heading .muted{font-size:9px}
+.config-live-label{padding:7px 10px;background:#f4efea;color:#92756a;font-size:8px;letter-spacing:1px;white-space:nowrap}
+.config-service-list{border-top:1px solid var(--line)}.config-service-row{display:grid;grid-template-columns:minmax(150px,.8fr) auto minmax(180px,1.5fr);align-items:center;gap:13px;padding:13px 3px;border-bottom:1px solid #f0ebe6}
+.config-service-name{display:flex;align-items:center;gap:9px;font-size:10px}.config-service-dot{width:7px;height:7px;border-radius:50%;background:#c9bcb4}
+.config-service-dot.is-ready{background:#719477}.config-service-dot.is-pending{background:#c49b63}.config-service-dot.is-excluded{background:#aaa29b}
+.config-service-status{font-size:9px}.config-service-row>p{margin:0;color:var(--muted);font-size:9px;line-height:1.9}
+.config-footnote{margin:14px 0 0;padding:12px;background:#f8f5f1;color:#82766e;font-size:9px;line-height:2}
+.config-shipping-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.config-shipping-grid>div{display:grid;gap:9px;padding:14px;background:#faf8f6;border:1px solid #eee8e2}
+.config-shipping-grid span{font-size:9px;color:var(--muted)}.config-shipping-grid b{font-size:12px;color:#8f5753}
+.config-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.config-checklist>div{padding:14px;background:#faf8f6;border:1px solid #eee8e2}.config-checklist b{font-size:10px}
+.config-checklist p{margin:7px 0 0;color:var(--muted);font-size:9px;line-height:1.9}
+.config-host-note{display:flex;justify-content:space-between;gap:12px;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);font-size:9px}
+.config-host-note span{color:var(--muted)}.config-host-note a{direction:ltr;color:#8f5753;overflow-wrap:anywhere}
+@media(max-width:760px){.config-service-row{grid-template-columns:1fr auto}.config-service-row>p{grid-column:1/-1}.config-shipping-grid{grid-template-columns:1fr}.config-checklist{grid-template-columns:1fr}}
+@media(max-width:600px){.admin-config-head{align-items:flex-start;flex-direction:column;gap:12px}.config-intro-grid{gap:6px}.config-intro-grid article{padding:11px;gap:6px}.config-intro-grid article>b{font-size:14px}.config-intro-grid article>small{font-size:8px}.config-panel{padding:15px}.config-section-heading{flex-direction:column}.config-service-row{gap:7px}.config-host-note{flex-direction:column}}
