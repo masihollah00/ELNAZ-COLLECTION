@@ -407,12 +407,35 @@ def products():
     if search:
         term = f"%{search[:100]}%"
         query = query.filter(or_(Product.title.ilike(term), Product.description.ilike(term), Product.sku.ilike(term)))
+    min_price = request.args.get("min_price", type=int)
+    max_price = request.args.get("max_price", type=int)
+    if min_price is not None and 0 <= min_price <= 10**12:
+        query = query.filter(Product.price_toman >= min_price)
+    if max_price is not None and 0 <= max_price <= 10**12:
+        query = query.filter(Product.price_toman <= max_price)
+    availability = request.args.get("availability", "").strip()
+    if availability == "in_stock":
+        query = query.filter(Product.stock_quantity > 0)
+    elif availability == "out_of_stock":
+        query = query.filter(Product.stock_quantity <= 0)
+    if request.args.get("discount_only") == "1":
+        query = query.filter(Product.compare_at_toman.isnot(None),
+                             Product.compare_at_toman > Product.price_toman)
+    if search:
+        query = query.order_by(
+            Product.title.ilike(search[:100] + "%").desc(),
+            Product.sku.ilike(search[:100] + "%").desc()
+        )
     if sort == "price_asc":
         query = query.order_by(Product.price_toman.asc())
     elif sort == "price_desc":
         query = query.order_by(Product.price_toman.desc())
     elif sort == "featured":
         query = query.order_by(Product.is_featured.desc(), Product.created_at.desc())
+    elif sort == "name_asc":
+        query = query.order_by(Product.title.asc())
+    elif sort == "stock_desc":
+        query = query.order_by(Product.stock_quantity.desc(), Product.created_at.desc())
     else:
         query = query.order_by(Product.created_at.desc())
     page = max(1, request.args.get("page", 1, type=int))
