@@ -389,9 +389,6 @@ class StoreApiTests(unittest.TestCase):
 
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_customer_support_ticket_requires_matching_phone(self):
         created = self.client.post("/api/v1/support/tickets", json={
             "customer_name": "مشتری تست", "phone": "۰۹۱۲۰۰۰۰۰۰۰",
@@ -433,3 +430,5 @@ if __name__ == "__main__":
         self.assertEqual(lookup.get_json()["status"], "answered")
         self.assertEqual(lookup.get_json()["messages"][-1]["sender"], "admin")
 
+if __name__ == "__main__":
+    unittest.main()
