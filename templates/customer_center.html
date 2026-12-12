@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f0eb">
+  <meta name="description" content="مرکز مشتریان الناز کالکشن؛ مشاهده سفارش‌ها، پیگیری ارسال، مرجوعی و پشتیبانی.">
+  <title>مرکز مشتریان | ELNAZ COLLECTION</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{url_for('static',filename='css/style.css')}}">
+</head>
+<body class="customer-center-page">
+  <div class="editorial-topline">ELNAZ CUSTOMER EXPERIENCE <span>✦</span> YOUR PERSONAL SPACE</div>
+  <header class="site-header info-site-header">
+    <a class="wordmark" href="/"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a>
+    <nav class="info-nav"><a href="/">فروشگاه</a><a href="/support">پشتیبانی</a><a href="/pages/returns">شرایط بازگشت</a></nav>
+    <a class="primary-link" href="/">بازگشت به فروشگاه ←</a>
+  </header>
+  <main class="customer-center-main">
+    <section class="customer-center-hero">
+      <div><p class="eyebrow">CUSTOMER SPACE · ELNAZ</p><h1>همه‌چیز،<br><em>یک‌جا و روشن.</em></h1>
+      <p>سفارش‌ها، وضعیت ارسال، امتیاز باشگاه و درخواست‌های پشتیبانی را در یک نمای امن دنبال کن.</p></div>
+      <div class="customer-center-emblem"><span>EC</span><small>YOUR EXPERIENCE MATTERS</small></div>
+    </section>
+    <section class="customer-access-card" id="customerAccess">
+      <div class="customer-access-heading"><span class="eyebrow">PRIVATE ORDER VERIFICATION</span><h2>ورود به فضای مشتری</h2><p>برای مشاهده سوابق، کد یکی از سفارش‌ها و همان شماره تماس ثبت‌شده را وارد کن. رمز یا کد پیامکی لازم نیست.</p></div>
+      <form id="customerAccessForm" class="customer-access-form">
+        <label>کد یکی از سفارش‌ها<input name="order_number" required maxlength="32" autocomplete="off" placeholder="ELN-XXXXXXXX"></label>
+        <label>شماره تماس ثبت‌شده<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="شماره‌ای که هنگام سفارش وارد کردی"></label>
+        <button class="solid-button" id="customerAccessSubmit" type="submit">نمایش فضای مشتری <span>←</span></button>
+      </form>
+      <p class="customer-access-feedback" id="customerAccessFeedback" role="status" aria-live="polite"></p>
+      <small class="customer-access-privacy">برای حفظ حریم خصوصی، بدون تطبیق هم‌زمان کد سفارش و شماره تماس، هیچ سابقه‌ای نمایش داده نمی‌شود.</small>
+    </section>
+    <section id="customerDashboard" class="customer-dashboard" hidden>
+      <div class="customer-welcome"><div><span class="eyebrow">WELCOME BACK</span><h2 id="customerWelcomeName">مشتری عزیز</h2><p>اطلاعات ثبت‌شده و آخرین تغییرات سفارش‌هایت اینجاست.</p></div><button id="customerLogout" class="outline-button" type="button">خروج از فضای مشتری</button></div>
+      <div class="customer-stat-grid">
+        <article class="customer-stat"><span>سفارش‌های قابل مشاهده</span><strong id="customerOrderCount">۰</strong><small>تا ۲۵ سفارش اخیر</small></article>
+        <article class="customer-stat"><span>امتیاز قابل استفاده</span><strong id="customerPoints">۰</strong><small>باشگاه مشتریان</small></article>
+        <article class="customer-stat"><span>امتیاز کسب‌شده</span><strong id="customerLifetimePoints">۰</strong><small>مجموع امتیازها</small></article>
+      </div>
+      <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">01 / ORDER HISTORY</span><h2>تاریخچه سفارش‌ها</h2></div><span id="customerOrderLabel">—</span></div><div id="customerOrders" class="customer-order-list"></div></section>
+      <div class="customer-lower-grid">
+        <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">02 / RETURNS & EXCHANGE</span><h2>درخواست‌های بازگشت</h2></div></div><div id="customerReturns" class="customer-compact-list"></div><a class="customer-inline-link" href="/returns/request">ثبت درخواست جدید ←</a></section>
+        <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">03 / CUSTOMER CARE</span><h2>گفت‌وگوهای پشتیبانی</h2></div></div><div id="customerTickets" class="customer-compact-list"></div><a class="customer-inline-link" href="/support">ثبت یا ادامه گفت‌وگو ←</a></section>
+      </div>
+      <section class="customer-shortcuts"><a href="/support"><span>01</span><b>مرکز پشتیبانی</b><small>ثبت و پیگیری درخواست</small><i>←</i></a><a href="/pages/shipping"><span>02</span><b>روش‌های ارسال</b><small>اطلاعات تحویل سفارش</small><i>←</i></a><a href="/pages/returns"><span>03</span><b>شرایط بازگشت</b><small>قوانین مرجوعی و تعویض</small><i>←</i></a><a href="/#shop"><span>04</span><b>علاقه‌مندی‌ها و مقایسه</b><small>در همین دستگاه ذخیره می‌شوند</small><i>←</i></a></section>
+      <p class="customer-device-note">این نمای مشتری با اطلاعات سفارش تأیید می‌شود. علاقه‌مندی‌ها و مقایسه در مرورگر همین دستگاه نگهداری می‌شوند و هنوز بین دستگاه‌ها همگام‌سازی نمی‌شوند.</p>
+    </section>
+  </main>
+  <footer class="editorial-footer"><a class="wordmark footer-wordmark" href="/"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><span>© {{current_year}} ELNAZ COLLECTION</span><a href="/">بازگشت به فروشگاه ↑</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+const faNumber=value=>Number(value||0).toLocaleString("fa-IR");
+const money=value=>faNumber(value)+" تومان";
+const safe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const dateText=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"})};
+const trackingHref=value=>{try{const url=new URL(value);return url.protocol==="https:"?url.href:""}catch{return ""}};
+function renderCustomer(data){
+  $("customerWelcomeName").textContent="خوش آمدی، "+data.customer_name;
+  $("customerOrderCount").textContent=faNumber(data.order_count);
+  $("customerPoints").textContent=faNumber(data.loyalty?.points||0);
+  $("customerLifetimePoints").textContent=faNumber(data.loyalty?.lifetime_points||0);
+  $("customerOrderLabel").textContent=faNumber(data.orders.length)+" سفارش";
+  $("customerOrders").innerHTML=data.orders.length?data.orders.map(order=>{
+    const items=Array.isArray(order.items)?order.items:[];
+    const events=Array.isArray(order.events)?order.events:[];
+    const shipment=order.tracking_code?'<div class="customer-shipment"><span>کد رهگیری مرسوله</span><strong dir="ltr">'+safe(order.tracking_code)+'</strong>'+(order.shipping_provider?'<span>شرکت حمل</span><b>'+safe(order.shipping_provider)+'</b>':"")+(trackingHref(order.tracking_url)?'<a href="'+safe(trackingHref(order.tracking_url))+'" target="_blank" rel="noopener noreferrer">پیگیری در سامانه پستی ↗</a>':"")+'</div>':'';
+    const timeline=events.length?'<ol class="customer-timeline">'+events.map(event=>'<li><b>'+safe(event.title)+'</b><span>'+safe(event.message||"")+'</span><time>'+safe(dateText(event.created_at))+'</time></li>').join("")+'</ol>':'<p class="customer-muted">هنوز رویداد تازه‌ای ثبت نشده است.</p>';
+    return '<article class="customer-order-card"><div class="customer-order-head"><div><span class="eyebrow">ORDER · '+safe(order.order_number)+'</span><h3>'+safe(order.status_label)+'</h3></div><strong>'+money(order.total_toman)+'</strong></div><div class="customer-order-meta"><span>ثبت: '+safe(dateText(order.created_at))+'</span><span>'+faNumber(items.length)+' ردیف کالا</span></div><div class="customer-order-items">'+items.map(item=>'<div><span>'+safe(item.title)+' × '+faNumber(item.quantity)+(item.size?' · '+safe(item.size):"")+(item.color?' · '+safe(item.color):"")+'</span><b>'+money((Number(item.unit_price_toman)||0)*(Number(item.quantity)||0))+'</b></div>').join("")+'</div>'+shipment+'<details class="customer-order-history"><summary>مشاهده تاریخچه تغییر وضعیت</summary>'+timeline+'</details><a class="customer-order-return" href="/returns/request">درخواست مرجوعی یا تعویض ←</a></article>';
+  }).join(""):'<p class="customer-empty">سفارشی برای نمایش وجود ندارد.</p>';
+  $("customerReturns").innerHTML=data.returns.length?data.returns.map(item=>'<article class="customer-compact-item"><div><b>'+safe(item.request_type)+' · '+safe(item.order_number)+'</b><small>'+safe(item.reason)+' · '+safe(dateText(item.created_at))+'</small>'+(item.admin_note?'<p>'+safe(item.admin_note)+'</p>':"")+'</div><span>'+safe(item.status_label)+'</span></article>').join(""):'<p class="customer-empty">درخواست بازگشت یا تعویضی ثبت نشده است.</p>';
+  $("customerTickets").innerHTML=data.tickets.length?data.tickets.map(item=>'<article class="customer-compact-item"><div><b>'+safe(item.subject)+'</b><small>'+safe(item.ticket_number)+' · '+safe(dateText(item.updated_at))+'</small></div><span>'+safe(item.status_label)+'</span></article>').join(""):'<p class="customer-empty">گفت‌وگوی پشتیبانی ثبت نشده است.</p>';
+  $("customerAccess").hidden=true;$("customerDashboard").hidden=false;
+}
+$("customerAccessForm").addEventListener("submit",async event=>{
+  event.preventDefault();const form=event.currentTarget,button=$("customerAccessSubmit"),feedback=$("customerAccessFeedback");
+  button.disabled=true;button.textContent="در حال بررسی...";feedback.textContent="";
+  const payload=Object.fromEntries(new FormData(form).entries());
+  try{const response=await fetch("/api/v1/customer/overview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||"بررسی اطلاعات انجام نشد.");renderCustomer(data)}
+  catch(error){feedback.textContent=error.message||"ارتباط با سرور برقرار نشد."}
+  finally{button.disabled=false;button.innerHTML='نمایش فضای مشتری <span>←</span>'}
+});
+$("customerLogout").addEventListener("click",()=>{$("customerDashboard").hidden=true;$("customerAccess").hidden=false;$("customerAccessForm").reset();$("customerAccessFeedback").textContent="برای خروج، اطلاعات نمایش‌داده‌شده پاک شد.";$("customerOrders").replaceChildren();$("customerReturns").replaceChildren();$("customerTickets").replaceChildren()});
+</script>
+</body></html>
