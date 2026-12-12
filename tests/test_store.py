@@ -416,6 +416,70 @@ class StoreApiTests(unittest.TestCase):
 
 
 
+    def test_customer_profile_requires_verified_order_and_saves_display_name(self):
+        order = self._verified_customer_order()
+        denied = self.client.post("/api/v1/customer/profile", json={
+            "order_number": order.order_number, "phone": "09129999999",
+            "display_name": "نام تازه"
+        })
+        self.assertEqual(denied.status_code, 403)
+        accepted = self.client.post("/api/v1/customer/profile", json={
+            "order_number": order.order_number, "phone": order.phone,
+            "display_name": "  نام   نمایشی  "
+        })
+        self.assertEqual(accepted.status_code, 200)
+        self.assertEqual(accepted.get_json()["display_name"], "نام نمایشی")
+        account = LoyaltyAccount.query.filter_by(phone=order.phone).one()
+        self.assertEqual(account.customer_name, "نام نمایشی")
+        overview = self.client.post("/api/v1/customer/overview", json={
+            "order_number": order.order_number, "phone": order.phone
+        })
+        self.assertEqual(overview.get_json()["customer_name"], "نام نمایشی")
+
+    def test_customer_profile_rejects_short_names(self):
+        order = self._verified_customer_order()
+        response = self.client.post("/api/v1/customer/profile", json={
+            "order_number": order.order_number, "phone": order.phone,
+            "display_name": "A"
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIsNone(LoyaltyAccount.query.filter_by(phone=order.phone).first())
+
+    def test_customer_overview_includes_delivered_spend_and_category_recommendations(self):
+        delivered = Order(
+            order_number="ELN-INSIGHT-001", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی اولیه آزمایشی",
+            items_json=json.dumps([{"product_id": self.product.id, "title": self.product.title,
+                                    "quantity": 2, "unit_price_toman": 125000}], ensure_ascii=False),
+            total_toman=250000, subtotal_toman=250000, status="delivered"
+        )
+        pending = Order(
+            order_number="ELN-INSIGHT-002", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی اولیه آزمایشی", items_json="[]",
+            total_toman=900000, subtotal_toman=900000, status="pending"
+        )
+        recommended = Product(
+            sku="TEST-REC-002", slug="test-recommendation", title="پیشنهاد مرتبط",
+            category=self.product.category, description="محصول پیشنهادی",
+            price_toman=99000, image_url="https://example.com/recommendation.jpg",
+            variants_json="{}", stock_quantity=3, is_active=True, is_featured=True
+        )
+        db.session.add_all([delivered, pending, recommended])
+        db.session.commit()
+        response = self.client.post("/api/v1/customer/overview", json={
+            "order_number": delivered.order_number, "phone": delivered.phone
+        })
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["insights"]["delivered_order_count"], 1)
+        self.assertEqual(data["insights"]["lifetime_spend_toman"], 250000)
+        self.assertEqual(data["insights"]["average_delivered_order_toman"], 250000)
+        self.assertEqual(data["insights"]["favorite_category"], self.product.category)
+        self.assertIn(recommended.slug, [item["slug"] for item in data["recommendations"]])
+        self.assertEqual(data["phone_masked"], "*******0000")
+
     def _verified_customer_order(self, phone="09120000000"):
         order = Order(
             order_number="ELN-ADDRESS-001", customer_name="مشتری آزمایشی",
