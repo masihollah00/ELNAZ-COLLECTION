@@ -25,6 +25,7 @@ This document distinguishes implemented code from external setup and live-produc
 - [x] Owner-only audit CSV export with time ranges, row cap, no-store headers, and spreadsheet formula neutralization.
 - [x] Sitemap, robots rules and product SEO metadata.
 - [x] Unified premium styling linked across public pages and private admin pages.
+- [x] Private owner-only system diagnostics with database probe and secret-safe configuration checks.
 
 ## Explicitly excluded by owner
 - [x] SMS integration omitted.
