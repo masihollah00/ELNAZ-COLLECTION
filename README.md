@@ -113,3 +113,10 @@ The page also replaces generic decorative editorial tiles with a brand manifesto
 - Keep `SECRET_KEY` stable and private, use a persistent production database, configure a persistent rate-limit store (for example a managed Redis-compatible service), and verify HTTPS, custom domain, Uploadcare CDN, and actual image uploads in the deployed environment.
 - Payment gateway, SMS, wallet, shipping-provider automation, marketplace feed and trust badges are intentionally not represented as active. Activate only after credentials, legal/business approvals, and end-to-end tests are available.
 - CI verifies Python compilation, database migrations, and the regression suite. A green CI run does not by itself verify Render deployment, production database backups, third-party uploads, payment settlement, or live shipping.
+
+
+## Flagship visual and security notice update
+- Added a dedicated fuchsia/black homepage theme aligned with the supplied ELNAZ reference direction.
+- Fixed a duplicated shop-section opening tag in the homepage template.
+- Expanded the owner audit page with an explicit anti-sabotage and suspicious-activity notice. The notice distinguishes logged events from confirmed attacks.
+- Added regression coverage for homepage theme delivery, template structure, and the public security information page.
