@@ -2126,6 +2126,51 @@ def admin_settings():
                            public_host=request.host_url.rstrip("/"))
 
 
+
+@app.get("/admin/audit/export.csv")
+@owner_required
+@limiter.limit("10 per hour")
+def admin_audit_export():
+    """Download a bounded, spreadsheet-safe audit event export."""
+    from flask import Response
+    days = request.args.get("days", "30")
+    allowed_days = {"7": 7, "30": 30, "90": 90, "all": None}
+    if days not in allowed_days:
+        abort(400)
+    query = AuditLog.query
+    if allowed_days[days] is not None:
+        cutoff = datetime.now(timezone.utc) - timedelta(days=allowed_days[days])
+        query = query.filter(AuditLog.created_at >= cutoff)
+    action = request.args.get("action", "").strip()[:80]
+    if action:
+        query = query.filter(AuditLog.action == action)
+    records = query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(10000).all()
+    output = io.StringIO()
+    output.write("\\ufeff")
+    writer = csv.writer(output)
+    writer.writerow(["id", "created_at_utc", "action", "entity_type", "entity_id", "details"])
+    def safe_cell(value):
+        text_value = "" if value is None else str(value)
+        if text_value.lstrip().startswith(("=", "+", "-", "@", "\\t", "\\r")):
+            return "'" + text_value
+        return text_value
+    for log in records:
+        created = log.created_at
+        if created and created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        writer.writerow([
+            log.id, created.astimezone(timezone.utc).isoformat() if created else "",
+            safe_cell(log.action), safe_cell(log.entity_type), safe_cell(log.entity_id),
+            safe_cell(log.details)
+        ])
+    write_audit("audit_export_downloaded", "audit_log", details=f"days={days}; rows={len(records)}")
+    response = Response(output.getvalue(), mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=elnaz-audit-log.csv"})
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @app.get("/admin/audit")
 @owner_required
 def admin_audit():
