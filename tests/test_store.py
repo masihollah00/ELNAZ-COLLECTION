@@ -974,7 +974,10 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(backup["tables"]["product"][0]["sku"], "TEST-001")
         settings = self.client.get("/admin/settings")
         self.assertEqual(settings.status_code, 200)
-        self.assertIn("admin/backup", settings.get_data(as_text=True))
+        settings_html = settings.get_data(as_text=True)
+        self.assertIn("admin/backup", settings_html)
+        self.assertIn("اطلاعات ورود مدیر", settings_html)
+        self.assertIn("کوکی امن HTTPS", settings_html)
 
 
     def test_homepage_category_discovery_section(self):
