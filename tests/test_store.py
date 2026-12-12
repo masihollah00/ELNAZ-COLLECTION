@@ -59,7 +59,11 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn("کدنویسی شده توسط مسیح هکرینگ", page)
         self.assertIn("بدون مجوز", page)
         self.assertIn("مرکز امنیت و سپر حفاظتی", page)
-        self.assertIn("دفاع چندلایه در برابر حملات", page)
+        self.assertIn("دفاع چندلایه و کنترل‌های فنی", page)
+        self.assertIn("ZERO TOLERANCE", page)
+        self.assertIn("حملات DDoS", page)
+        self.assertIn("دست‌کاری پایگاه داده", page)
+        self.assertIn("SECURITY IS NOT A FEATURE", page)
         self.assertIn("مسیح هکرینگ", page)
 
     def test_admin_login_post_requires_csrf_token(self):
