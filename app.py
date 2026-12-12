@@ -1030,7 +1030,7 @@ def return_request_form():
         customer_note = request.form.get("customer_note", "").strip()[:2000]
         if not order_number or not phone or request_type not in {"return", "exchange"}:
             flash("کد سفارش، شماره تماس و نوع درخواست را کامل کنید.", "error")
-            return render_template("return_request.html")
+            return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         if len(phone) < 7 or len(phone) > 20 or any(ch not in "+0123456789()- " for ch in phone):
             flash("شماره تماس معتبر نیست.", "error")
             return render_template("return_request.html")
@@ -1061,7 +1061,7 @@ def return_request_form():
                     f"order={order.order_number}; type={request_type}")
         flash("درخواست شما ثبت شد. ثبت درخواست به معنی تأیید مرجوعی یا تعویض نیست؛ نتیجه پس از بررسی اعلام می‌شود.", "success")
         return redirect(url_for("return_request_form"))
-    return render_template("return_request.html")
+    return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
 
 
 @app.get("/admin/returns")
@@ -1353,7 +1353,7 @@ INFO_PAGES = {
         "title": "بازگشت و تعویض", "eyebrow": "RETURNS & EXCHANGES",
         "intro": "برای شفافیت در خرید، شرایط هر درخواست پیش از اقدام بررسی می‌شود.",
         "sections": [
-            ("درخواست بررسی", "برای درخواست تعویض یا مرجوعی، کد سفارش و شرح موضوع را از طریق صفحه رسمی اینستاگرام فروشگاه ارسال کنید."),
+            ("ثبت درخواست", "برای ثبت درخواست تعویض یا مرجوعی، از فرم آنلاین این صفحه استفاده کنید. کد سفارش و شماره تماس ثبت‌شده برای تطبیق اطلاعات لازم است."),
             ("شرایط کالا", "امکان رسیدگی به درخواست به وضعیت کالا، زمان ثبت درخواست و مقررات قابل‌اعمال بستگی دارد. شرایط دقیق پیش از نهایی‌کردن خرید باید از پشتیبانی استعلام شود."),
             ("اطلاع‌رسانی", "تا زمانی که شرایط اختصاصی فروشگاه به‌صورت رسمی اعلام نشده، هیچ مهلت یا تضمین مرجوعی ساختگی در این صفحه درج نمی‌شود.")
         ]
