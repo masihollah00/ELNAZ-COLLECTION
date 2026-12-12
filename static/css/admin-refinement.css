@@ -1,0 +1,61 @@
+/* ELNAZ COLLECTION — administration visual system */
+:root{--admin-ink:#292320;--admin-muted:#81746c;--admin-rose:#b9857d;--admin-paper:#f6f2ee;--admin-line:#e8dfd8}
+.admin-top{isolation:isolate}
+.admin-brand{display:flex;align-items:baseline;gap:8px;letter-spacing:3px}
+.admin-brand small{display:inline-block;margin:0;font-size:8px;letter-spacing:3px}
+.admin-layout{background:var(--admin-paper)}
+.sidebar{scrollbar-width:thin;scrollbar-color:#786158 transparent}
+.sidebar a{display:flex;align-items:center;min-height:40px;line-height:1.8}
+.sidebar a[aria-current="page"]{font-weight:600}
+.admin-main{min-height:calc(100vh - 82px)}
+.admin-main>.notice{box-shadow:0 6px 20px #2b201a08}
+.admin-main .page-head{gap:20px}
+.admin-main .page-head .eyebrow{margin-bottom:8px}
+.admin-main .muted{line-height:1.9}
+.admin-main .panel{border-radius:3px}
+.admin-main .table-wrap{border-radius:3px}
+.admin-main .table-wrap table{border-collapse:separate;border-spacing:0}
+.admin-main .table-wrap th{position:sticky;top:0;z-index:1}
+.admin-main .table-wrap tbody tr:last-child td{border-bottom:0}
+.admin-main .table-wrap td{line-height:1.9}
+.admin-main .table-wrap td a{color:#956b60}
+.admin-main .table-wrap td a:hover{text-decoration:underline}
+.admin-main .primary,.admin-main button.primary{background:#302722;color:#fff;border:1px solid #302722;padding:11px 17px}
+.admin-main .primary:hover,.admin-main button.primary:hover{background:#805d53;border-color:#805d53}
+.admin-main .danger{border-radius:2px}
+.admin-main :where(input,select,textarea){border-radius:2px;min-height:38px}
+.admin-main textarea{line-height:1.9}
+.admin-main input[type=checkbox],.admin-main input[type=radio]{min-height:0;accent-color:#936b61}
+.admin-main .admin-pagination{gap:9px}
+.admin-main .admin-pagination a{background:#fff;border-radius:2px}
+.admin-main .admin-pagination a:hover{background:#302722;color:#fff}
+.admin-main .section-head{gap:16px}
+.admin-main .section-head h2{line-height:1.8}
+.admin-main .stats-grid article{border-radius:3px}
+.admin-main .stats-grid article strong{font-variant-numeric:tabular-nums}
+.admin-main .notice.success{border-right-color:#6d9574}
+.admin-main .notice.error{border-right-color:#b65c55}
+.admin-main .notice.warning{border-right-color:#b78a4c}
+.admin-main .form-actions,.admin-main .admin-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-main .empty-state,.admin-main .admin-empty{padding:36px 20px;text-align:center;background:#fff;border:1px dashed #ded2c9;color:var(--admin-muted)}
+@media(max-width:850px){
+ .admin-main{min-height:0}
+ .sidebar{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+ .sidebar a{flex:0 0 auto;scroll-snap-align:start}
+ .sidebar .side-label{flex:0 0 100%;margin:2px 8px}
+}
+@media(max-width:620px){
+ .admin-top{padding-inline:13px}
+ .admin-brand{gap:5px;letter-spacing:2px}
+ .admin-brand small{letter-spacing:2px}
+ .top-actions{gap:8px}
+ .sidebar{padding:9px 10px}
+ .sidebar a{min-height:36px;padding:8px 11px}
+ .admin-main .page-head{margin-bottom:18px}
+ .admin-main .section-head{align-items:flex-start}
+ .admin-main .panel{margin-bottom:15px}
+ .admin-main .table-wrap{border-radius:2px}
+ .admin-main .table-wrap th,.admin-main .table-wrap td{padding:11px 12px}
+ .admin-main .admin-pagination{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.sidebar a,.admin-main *{scroll-behavior:auto!important;transition:none!important}}
