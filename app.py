@@ -181,6 +181,23 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+class OrderStatusEvent(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False, index=True)
+    event_type = db.Column(db.String(40), nullable=False, default="status")
+    title = db.Column(db.String(120), nullable=False)
+    message = db.Column(db.String(500), nullable=False, default="")
+    customer_visible = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+def record_order_event(order, event_type, title, message=""):
+    db.session.add(OrderStatusEvent(
+        order_id=order.id, event_type=event_type[:40],
+        title=title[:120], message=message[:500], customer_visible=True
+    ))
+
+
 class ReturnRequest(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False, index=True)
@@ -531,6 +548,9 @@ def create_order():
             subtotal_toman=subtotal, discount_toman=discount, shipping_toman=shipping
         )
         db.session.add(order)
+        db.session.flush()
+        record_order_event(order, "created", "سفارش ثبت شد",
+                           "درخواست خرید شما با موفقیت در فروشگاه ثبت شد.")
         db.session.commit()
     except (TypeError, ValueError):
         db.session.rollback()
@@ -570,6 +590,12 @@ def track_order():
         "tracking_url": order.tracking_url or "",
         "shipped_at": order.shipped_at.isoformat() if order.shipped_at else None,
         "delivery_note": order.delivery_note or "",
+        "notifications": [{
+            "type": event.event_type, "title": event.title,
+            "message": event.message, "created_at": event.created_at.isoformat()
+        } for event in OrderStatusEvent.query.filter_by(
+            order_id=order.id, customer_visible=True
+        ).order_by(OrderStatusEvent.created_at.asc(), OrderStatusEvent.id.asc()).limit(30).all()],
         "loyalty_points": (LoyaltyAccount.query.filter_by(phone=phone).first().points
                            if LoyaltyAccount.query.filter_by(phone=phone).first() else 0)
     })
@@ -988,6 +1014,10 @@ def admin_order_shipment(order_id):
         order.shipped_at = datetime.now(timezone.utc)
     elif order.shipped_at is None:
         order.shipped_at = datetime.now(timezone.utc)
+    event_message = f"مرسوله با {provider} ثبت شد."
+    if delivery_note:
+        event_message += " " + delivery_note
+    record_order_event(order, "shipment", "اطلاعات ارسال به‌روزرسانی شد", event_message)
     db.session.commit()
     write_audit("shipment_details_updated", "order", order.id,
                 f"status={old_status}->{order.status}; provider={provider}; tracking_code_present=True")
@@ -1060,6 +1090,8 @@ def admin_order_status(order_id):
         account.lifetime_points += earned
         account.updated_at = datetime.now(timezone.utc)
         order.points_awarded = True
+    record_order_event(order, "status", "وضعیت سفارش تغییر کرد",
+                       f"وضعیت سفارش شما اکنون «{ORDER_STATUSES.get(new_status, new_status)}» است.")
     db.session.commit()
     write_audit("order_status_changed", "order", order.id, f"{old_status} -> {new_status}")
     flash("وضعیت سفارش به‌روزرسانی شد.", "success")
