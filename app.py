@@ -888,7 +888,9 @@ def admin_order_status(order_id):
 @owner_required
 def admin_coupons():
     coupons = Coupon.query.order_by(Coupon.created_at.desc()).all()
-    return render_template("admin_coupons.html", coupons=coupons)
+    edit_id = request.args.get("edit", type=int)
+    edit_coupon = db.session.get(Coupon, edit_id) if edit_id else None
+    return render_template("admin_coupons.html", coupons=coupons, edit_coupon=edit_coupon)
 
 
 @app.post("/admin/coupons/save")
