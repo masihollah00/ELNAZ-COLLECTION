@@ -176,10 +176,10 @@ $("trackingForm").addEventListener("submit",async e=>{
 $("checkoutButton").addEventListener("click",()=>{closeCart();renderCheckoutReview();$("checkoutDialog").showModal()});
 $("checkoutClose").addEventListener("click",()=>$("checkoutDialog").close());
 $("checkoutForm").addEventListener("submit",async e=>{
-  e.preventDefault();
+  e.preventDefault();const checkoutForm=e.currentTarget;
   if(!state.cart.length){$("checkoutMessage").textContent="سبد خرید خالی است؛ ابتدا محصولی انتخاب کنید.";return}
   const button=$("submitOrder"),message=$("checkoutMessage");button.disabled=true;button.textContent="در حال ثبت...";message.replaceChildren();
-  const form=new FormData(e.currentTarget),payload=Object.fromEntries(form.entries());payload.items=state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,size:x.size||"",color:x.color||""}));payload.coupon_code=String(payload.coupon_code||"").trim().toUpperCase();
+  const form=new FormData(checkoutForm),payload=Object.fromEntries(form.entries());payload.items=state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,size:x.size||"",color:x.color||""}));payload.coupon_code=String(payload.coupon_code||"").trim().toUpperCase();
   try{
     const response=await fetch("/api/v1/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const result=await response.json();if(!response.ok)throw new Error(result.error||"ثبت سفارش انجام نشد.");
@@ -191,7 +191,7 @@ $("checkoutForm").addEventListener("submit",async e=>{
     const track=document.createElement("button");track.type="button";track.className="text-button order-track-shortcut";track.textContent="پیگیری همین سفارش ←";
     track.addEventListener("click",()=>{$("trackingForm").elements.order_number.value=result.order_number;$("trackingForm").elements.phone.value=payload.phone;$("trackingResult").textContent="";$("checkoutDialog").close();$("trackingDialog").showModal()});
     success.append(mark,title,detail,total,track);message.replaceChildren(success);
-    state.cart=[];saveCart();e.currentTarget.reset();
+    state.cart=[];saveCart();checkoutForm.reset();
   }catch(err){message.textContent=err.message||"خطا در ارتباط با سرور."}
   finally{button.disabled=false;button.textContent="ثبت درخواست سفارش"}
 });
