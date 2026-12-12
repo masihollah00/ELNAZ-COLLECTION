@@ -14,6 +14,7 @@
     {% for heading,body in page.sections %}
     <section class="info-section"><h2>{{ heading }}</h2><p>{{ body }}</p></section>
     {% endfor %}
+    {% if page_slug == "returns" %}<a class="solid-button info-contact" href="{{ url_for('return_request_form') }}">ثبت آنلاین درخواست مرجوعی یا تعویض ←</a>{% endif %}
     <a class="solid-button info-contact" href="https://www.instagram.com/elnazcollection.ir/" target="_blank" rel="noopener noreferrer">ارتباط با پشتیبانی فروشگاه در اینستاگرام ↗</a>
   </main>
   <footer class="info-footer">© {{ current_year }} ELNAZ COLLECTION</footer>
