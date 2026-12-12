@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent, SupportTicket, SupportMessage
+from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent, SupportTicket, SupportMessage, ProductReview
 
 
 class StoreApiTests(unittest.TestCase):
@@ -429,6 +429,40 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(lookup.status_code, 200)
         self.assertEqual(lookup.get_json()["status"], "answered")
         self.assertEqual(lookup.get_json()["messages"][-1]["sender"], "admin")
+
+
+    def test_product_review_requires_delivered_matching_purchase_and_moderation(self):
+        order = Order(
+            order_number="ELN-REVIEW-001", customer_name="خریدار آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی خصوصی", items_json=json.dumps([{"product_id": self.product.id}]),
+            total_toman=125000, subtotal_toman=125000, status="delivered"
+        )
+        db.session.add(order)
+        db.session.commit()
+        payload = {"order_number": order.order_number, "phone": "۰۹۱۲۰۰۰۰۰۰۰",
+                   "rating": 5, "body": "کیفیت محصول مناسب بود."}
+        wrong = self.client.post(f"/api/v1/products/{self.product.id}/reviews",
+                                 json={**payload, "phone": "09121111111"})
+        self.assertEqual(wrong.status_code, 403)
+        created = self.client.post(f"/api/v1/products/{self.product.id}/reviews", json=payload)
+        self.assertEqual(created.status_code, 201)
+        review = ProductReview.query.one()
+        self.assertEqual(review.status, "pending")
+        duplicate = self.client.post(f"/api/v1/products/{self.product.id}/reviews", json=payload)
+        self.assertEqual(duplicate.status_code, 409)
+        hidden = self.client.get("/product/test-product")
+        self.assertNotIn("کیفیت محصول مناسب بود.".encode(), hidden.data)
+        csrf = "review-test-csrf"
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = csrf
+        approved = self.client.post(f"/admin/reviews/{review.id}/moderate",
+                                    data={"_csrf": csrf, "status": "approved"})
+        self.assertEqual(approved.status_code, 302)
+        visible = self.client.get("/product/test-product")
+        self.assertIn("کیفیت محصول مناسب بود.".encode(), visible.data)
+
 
 if __name__ == "__main__":
     unittest.main()
