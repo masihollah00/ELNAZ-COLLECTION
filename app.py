@@ -1956,9 +1956,19 @@ def product_page(slug):
     reviews = ProductReview.query.filter_by(product_id=product.id, status="approved").order_by(ProductReview.created_at.desc()).limit(30).all()
     review_count = ProductReview.query.filter_by(product_id=product.id, status="approved").count()
     average_rating = db.session.query(db.func.avg(ProductReview.rating)).filter_by(product_id=product.id, status="approved").scalar() or 0
+    related_categories = ["underwear", "kids"] if product.category in {"underwear", "kids"} else [product.category]
+    related_products = (Product.query.filter(
+        Product.is_active.is_(True),
+        Product.id != product.id,
+        Product.category.in_(related_categories)
+    ).order_by(
+        Product.is_featured.desc(),
+        (Product.stock_quantity > 0).desc(),
+        Product.created_at.desc()
+    ).limit(4).all())
     return render_template("product_page.html", product=product,
                            reviews=reviews, review_count=review_count, average_rating=round(float(average_rating), 1),
-                           gallery=gallery[:12],
+                           gallery=gallery[:12], related_products=related_products,
                            sizes=variants.get("sizes", []) if isinstance(variants.get("sizes", []), list) else [],
                            colors=variants.get("colors", []) if isinstance(variants.get("colors", []), list) else [])
 
