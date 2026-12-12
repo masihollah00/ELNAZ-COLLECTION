@@ -11,6 +11,7 @@ class StoreApiTests(unittest.TestCase):
             TESTING=True,
             SQLALCHEMY_DATABASE_URI="sqlite://",
             SESSION_COOKIE_SECURE=False,
+            RATELIMIT_ENABLED=False,
         )
         self.app_context = app.app_context()
         self.app_context.push()
