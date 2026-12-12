@@ -2131,17 +2131,26 @@ def admin_settings():
 def admin_audit():
     from datetime import timedelta
     cutoff = datetime.now(timezone.utc) - timedelta(days=7)
-    failed_logins = AuditLog.query.filter(
+    recent_cutoff = datetime.now(timezone.utc) - timedelta(hours=1)
+    failed_query = AuditLog.query.filter(
         AuditLog.action.in_(["login_failed", "login_unconfigured"]),
         AuditLog.created_at >= cutoff
+    )
+    failed_logins = failed_query.count()
+    recent_failed_logins = AuditLog.query.filter(
+        AuditLog.action.in_(["login_failed", "login_unconfigured"]),
+        AuditLog.created_at >= recent_cutoff
     ).count()
     successful_logins = AuditLog.query.filter(
         AuditLog.action == "owner_login", AuditLog.created_at >= cutoff
     ).count()
+    suspicious_login_activity = recent_failed_logins >= 3
     logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(250).all()
     return render_template("admin_audit.html", logs=logs,
                            failed_logins=failed_logins,
-                           successful_logins=successful_logins)
+                           successful_logins=successful_logins,
+                           recent_failed_logins=recent_failed_logins,
+                           suspicious_login_activity=suspicious_login_activity)
 
 
 
