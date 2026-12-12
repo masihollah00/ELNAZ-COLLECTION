@@ -525,6 +525,59 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn(b"subtotal_toman", exported.data)
         self.assertIn(b"discount_toman", exported.data)
 
+    def test_admin_catalog_filters_and_filtered_export(self):
+        second = Product(
+            sku="TEST-002", slug="test-product-two", title="مانتو کرم",
+            category="women", description="محصول دوم", price_toman=450000,
+            image_url="https://example.com/two.jpg", variants_json="{}",
+            stock_quantity=2, is_active=True, is_featured=True
+        )
+        third = Product(
+            sku="TEST-003", slug="test-product-three", title="اکسسوری مو",
+            category="hair_accessories", description="محصول سوم", price_toman=90000,
+            image_url="https://example.com/three.jpg", variants_json="{}",
+            stock_quantity=0, is_active=False, is_featured=False
+        )
+        db.session.add_all([second, third])
+        db.session.commit()
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = "catalog-filter-csrf"
+
+        response = self.client.get(
+            "/admin/products?category=women&stock=low&featured=yes&sort=price_high"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"TEST-002", response.data)
+        self.assertNotIn(b"TEST-003", response.data)
+        self.assertIn("موجودی کم".encode(), response.data)
+        self.assertIn("محصول ویژه".encode(), response.data)
+
+        exported = self.client.get(
+            "/admin/products/export.csv?category=women&stock=low&featured=yes"
+        )
+        self.assertEqual(exported.status_code, 200)
+        self.assertIn(b"TEST-002", exported.data)
+        self.assertNotIn(b"TEST-003", exported.data)
+
+    def test_admin_catalog_bulk_actions_are_csrf_protected(self):
+        denied = self.client.post("/admin/products/bulk", data={
+            "action": "publish", "product_ids": [str(self.product.id)]
+        })
+        self.assertEqual(denied.status_code, 400)
+        self.assertFalse(self.product.is_active)
+
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = "catalog-bulk-csrf"
+        changed = self.client.post("/admin/products/bulk", data={
+            "_csrf": "catalog-bulk-csrf", "action": "feature",
+            "product_ids": [str(self.product.id)]
+        })
+        self.assertEqual(changed.status_code, 302)
+        db.session.refresh(self.product)
+        self.assertTrue(self.product.is_featured)
+
     def test_customer_center_page_renders(self):
         response = self.client.get("/customer")
         self.assertEqual(response.status_code, 200)
