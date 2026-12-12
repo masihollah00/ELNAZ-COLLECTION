@@ -1303,6 +1303,7 @@ def admin_product_export():
 
 @app.post("/admin/products/import")
 @owner_required
+@limiter.limit("5 per hour")
 def admin_product_import():
     uploaded = request.files.get("products_csv")
     if not uploaded or not uploaded.filename.lower().endswith(".csv"):
@@ -1315,53 +1316,81 @@ def admin_product_import():
     try:
         text_data = raw.decode("utf-8-sig")
         reader = csv.DictReader(io.StringIO(text_data))
+        if reader.fieldnames:
+            reader.fieldnames = [str(name or "").strip() for name in reader.fieldnames]
         required_columns = {"title", "sku", "category", "price_toman", "stock_quantity"}
         if not reader.fieldnames or not required_columns.issubset(set(reader.fieldnames)):
-            raise ValueError("ستون‌های ضروری CSV موجود نیستند.")
+            raise ValueError("ستون‌های ضروری CSV موجود نیستند: title، sku، category، price_toman، stock_quantity.")
         rows = list(reader)
         if not rows or len(rows) > 2000:
             raise ValueError("فایل باید بین ۱ تا ۲۰۰۰ ردیف محصول داشته باشد.")
-        prepared, seen_skus = [], set()
+        category_aliases = {
+            "زنانه": "women", "مردانه": "men", "لباس زیر": "underwear",
+            "اکسسوری مو": "hair_accessories", "مو": "hair_accessories",
+            "women": "women", "men": "men", "underwear": "underwear",
+            "hair_accessories": "hair_accessories",
+        }
+        def csv_int(value, field, row_number, optional=False):
+            raw_value = normalize_digits(str(value or "").strip().replace(",", "").replace("٬", ""))
+            if optional and not raw_value:
+                return None
+            if not re.fullmatch(r"[0-9]+", raw_value):
+                raise ValueError(f"مقدار «{field}» در ردیف {row_number} باید عدد صحیح و غیرمنفی باشد.")
+            return int(raw_value)
+
+        prepared, seen_skus, seen_slugs = [], set(), set()
         for index, row in enumerate(rows, start=2):
+            if None in row:
+                raise ValueError(f"تعداد ستون‌های ردیف {index} با سرستون‌ها هماهنگ نیست.")
             sku = str(row.get("sku", "")).strip().upper()[:80]
             title = str(row.get("title", "")).strip()[:220]
-            category = str(row.get("category", "")).strip().lower()
-            price = int(str(row.get("price_toman", "")).strip())
-            stock = int(str(row.get("stock_quantity", "0") or "0").strip())
-            compare_raw = str(row.get("compare_at_toman", "") or "").strip()
-            compare = int(compare_raw) if compare_raw else None
-            if category == "kids":
-                category = "underwear"
-            if not sku or not title or category not in {"women", "men", "underwear", "hair_accessories"} or price < 0 or stock < 0:
-                raise ValueError(f"اطلاعات ردیف {index} معتبر نیست.")
+            category_raw = str(row.get("category", "")).strip().lower()
+            category = category_aliases.get(category_raw)
+            price = csv_int(row.get("price_toman"), "price_toman", index)
+            stock = csv_int(row.get("stock_quantity"), "stock_quantity", index)
+            compare = csv_int(row.get("compare_at_toman"), "compare_at_toman", index, optional=True)
+            if not sku or not title or not category or stock is None:
+                raise ValueError(f"اطلاعات پایه ردیف {index} معتبر نیست.")
             if sku in seen_skus:
-                raise ValueError(f"شناسه کالا در ردیف {index} تکراری است.")
+                raise ValueError(f"شناسه کالا در ردیف {index} تکراری است: {sku}")
             seen_skus.add(sku)
             if compare is not None and compare < price:
-                raise ValueError(f"قیمت قبل از تخفیف در ردیف {index} نامعتبر است.")
+                raise ValueError(f"قیمت قبل از تخفیف در ردیف {index} نباید کمتر از قیمت فروش باشد.")
             slug = normalize_product_slug(row.get("slug", ""), sku)
+            if slug in seen_slugs:
+                raise ValueError(f"نشانی یکتا در ردیف {index} تکراری است: {slug}")
+            seen_slugs.add(slug)
             image_url = valid_public_image_url(row.get("image_url", ""))
             gallery = []
             for item in str(row.get("gallery_urls", "")).split("|"):
                 if item.strip():
                     gallery.append(valid_public_image_url(item.strip()))
+            gallery = list(dict.fromkeys(gallery))[:12]
             if image_url and image_url not in gallery:
                 gallery.insert(0, image_url)
             sizes = list(dict.fromkeys(x.strip()[:30] for x in str(row.get("sizes", "")).split(",") if x.strip()))[:40]
             colors = list(dict.fromkeys(x.strip()[:40] for x in str(row.get("colors", "")).split(",") if x.strip()))[:40]
-            active = str(row.get("is_active", "")).strip().lower() in {"1", "true", "yes", "on"}
-            featured = str(row.get("is_featured", "")).strip().lower() in {"1", "true", "yes", "on"}
+            active_raw = str(row.get("is_active", "")).strip().lower()
+            featured_raw = str(row.get("is_featured", "")).strip().lower()
+            active = active_raw in {"1", "true", "yes", "on", "بله", "فعال"}
+            featured = featured_raw in {"1", "true", "yes", "on", "بله", "فعال"}
             prepared.append({
                 "sku": sku, "title": title, "category": category, "price": price,
                 "stock": stock, "compare": compare, "slug": slug,
-                "image_url": image_url, "gallery": gallery[:12],
+                "image_url": image_url, "gallery": gallery,
                 "description": str(row.get("description", "")).strip()[:10000],
                 "sizes": sizes, "colors": colors, "active": active, "featured": featured
             })
+
+        existing_by_sku = {p.sku: p for p in Product.query.filter(Product.sku.in_(seen_skus)).all()}
+        slug_owners = {p.slug: p for p in Product.query.filter(Product.slug.in_(seen_slugs)).all()}
         for item in prepared:
-            product = Product.query.filter_by(sku=item["sku"]).first()
-            if product is None:
-                product = Product(sku=item["sku"])
+            owner = slug_owners.get(item["slug"])
+            matched = existing_by_sku.get(item["sku"])
+            if owner is not None and (matched is None or owner.id != matched.id):
+                raise ValueError(f"نشانی یکتای «{item['slug']}» قبلاً برای کالای دیگری ثبت شده است.")
+        for item in prepared:
+            product = existing_by_sku.get(item["sku"]) or Product(sku=item["sku"])
             product.title = item["title"]
             product.category = item["category"]
             product.price_toman = item["price"]
@@ -1384,7 +1413,7 @@ def admin_product_import():
     except Exception:
         db.session.rollback()
         app.logger.exception("Bulk product import failed")
-        flash("درون‌ریزی انجام نشد؛ تکراری نبودن SKU و نشانی یکتا را بررسی کنید.", "error")
+        flash("درون‌ریزی انجام نشد؛ شناسه کالا، نشانی یکتا و داده‌های CSV را بررسی کنید.", "error")
     return redirect(url_for("admin_products"))
 
 
