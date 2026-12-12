@@ -21,7 +21,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Check Python syntax
-        run: python -m compileall -q app.py tests
+        run: python -m compileall -q app.py tests migrations
+      - name: Verify database migrations
+        env:
+          SECRET_KEY: test-only-secret
+          COOKIE_SECURE: "false"
+          DATABASE_URL: sqlite:////tmp/elnaz-migration-test.db
+        run: flask --app app db upgrade
       - name: Run regression tests
         env:
           SECRET_KEY: test-only-secret
