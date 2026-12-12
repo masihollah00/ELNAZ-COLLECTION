@@ -39,6 +39,22 @@
         <article class="customer-stat"><span>امتیاز قابل استفاده</span><strong id="customerPoints">۰</strong><small>باشگاه مشتریان</small></article>
         <article class="customer-stat"><span>امتیاز کسب‌شده</span><strong id="customerLifetimePoints">۰</strong><small>مجموع امتیازها</small></article>
       </div>
+      <section class="customer-section customer-profile-section">
+        <div class="customer-section-heading"><div><span class="eyebrow">01 / YOUR PROFILE</span><h2>پروفایل و سلیقه خرید</h2></div><span id="customerPhoneMasked" dir="ltr"></span></div>
+        <form id="customerProfileForm" class="customer-profile-form">
+          <label>نام نمایشی شما<input id="customerDisplayName" name="display_name" maxlength="120" minlength="2" required></label>
+          <button class="solid-button" id="customerProfileSave" type="submit">ذخیره پروفایل</button>
+          <p id="customerProfileFeedback" role="status" aria-live="polite"></p>
+        </form>
+        <div class="customer-insight-grid">
+          <article><span>خریدهای تحویل‌شده</span><strong id="customerDeliveredCount">۰</strong></article>
+          <article><span>مجموع خریدهای تحویل‌شده</span><strong id="customerLifetimeSpend">۰ تومان</strong></article>
+          <article><span>میانگین هر خرید تحویل‌شده</span><strong id="customerAverageOrder">۰ تومان</strong></article>
+          <article><span>آخرین سفارش</span><strong id="customerLastOrder">—</strong></article>
+        </div>
+        <div class="customer-preference-note" id="customerPreferenceNote">با تکمیل خریدها، پیشنهادهای مرتبط با سلیقه خریدت نمایش داده می‌شوند.</div>
+        <div id="customerRecommendations" class="customer-recommendations"></div>
+      </section>
       <section class="customer-section customer-address-section">
         <div class="customer-section-heading"><div><span class="eyebrow">01 / SAVED ADDRESSES</span><h2>دفتر نشانی‌های من</h2></div><span id="customerAddressCount">۰ از ۵ نشانی</span></div>
         <p class="customer-muted">نشانی‌ها به‌صورت امن و بر اساس شماره تماس تأییدشده ذخیره می‌شوند؛ برای مدیریت آن‌ها دوباره نیازی به ورود جداگانه نیست.</p>
@@ -102,6 +118,23 @@ function addressPayload(item,isDefault=item.is_default){
   return {...customerCredentials,label:item.label,province:item.province,city:item.city,address:item.address,postal_code:item.postal_code||"",is_default:isDefault};
 }
 function renderCustomer(data){
+  const insights=data.insights||{}, profile=data.profile||{};
+  $("customerWelcomeName").textContent="خوش آمدی، "+data.customer_name;
+  $("customerDisplayName").value=profile.display_name||data.customer_name||"";
+  $("customerPhoneMasked").textContent=data.phone_masked||"";
+  $("customerDeliveredCount").textContent=faNumber(insights.delivered_order_count||0);
+  $("customerLifetimeSpend").textContent=money(insights.lifetime_spend_toman||0);
+  $("customerAverageOrder").textContent=money(insights.average_delivered_order_toman||0);
+  $("customerLastOrder").textContent=insights.last_order_at?dateText(insights.last_order_at):"هنوز سفارشی ثبت نشده";
+  const categoryNames={women:"زنانه",men:"مردانه",underwear:"لباس زیر",hair_accessories:"اکسسوری مو"};
+  $("customerPreferenceNote").textContent=insights.favorite_category
+    ?"دسته محبوب بر اساس خریدهای تحویل‌شده: "+(categoryNames[insights.favorite_category]||insights.favorite_category)
+    :"پس از تحویل نخستین سفارش، پیشنهادهای شخصی‌سازی‌شده نمایش داده می‌شوند.";
+  const recommendations=Array.isArray(data.recommendations)?data.recommendations:[];
+  $("customerRecommendations").innerHTML=recommendations.length?recommendations.map(item=>
+    '<a class="customer-recommendation-card" href="/product/'+encodeURIComponent(item.slug)+'"><img src="'+safe(item.image_url||"")+'" alt="'+safe(item.title)+'" loading="lazy"><span>'+safe(item.title)+'</span><b>'+money(item.price_toman)+'</b></a>'
+  ).join(""):'<p class="customer-empty">فعلاً پیشنهاد اختصاصی موجود نیست.</p>';
+
   $("customerWelcomeName").textContent="خوش آمدی، "+data.customer_name;
   $("customerOrderCount").textContent=faNumber(data.order_count);
   $("customerPoints").textContent=faNumber(data.loyalty?.points||0);
@@ -129,6 +162,19 @@ $("customerAccessForm").addEventListener("submit",async event=>{
 });
 $("customerLogout").addEventListener("click",()=>{customerCredentials=null;customerAddresses=[];$("customerAddressForm").reset();$("customerAddressFeedback").textContent="";$("customerDashboard").hidden=true;$("customerAccess").hidden=false;$("customerAccessForm").reset();$("customerAccessFeedback").textContent="برای خروج، اطلاعات نمایش‌داده‌شده پاک شد.";$("customerOrders").replaceChildren();$("customerReturns").replaceChildren();$("customerTickets").replaceChildren()});
 
+
+$("customerProfileForm").addEventListener("submit",async event=>{
+  event.preventDefault();if(!customerCredentials)return;
+  const form=event.currentTarget,button=$("customerProfileSave"),feedback=$("customerProfileFeedback");
+  button.disabled=true;feedback.textContent="در حال ذخیره...";
+  try{
+    const response=await fetch("/api/v1/customer/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...customerCredentials,display_name:$("customerDisplayName").value})});
+    const result=await response.json();if(!response.ok)throw new Error(result.error||"ذخیره پروفایل انجام نشد.");
+    $("customerWelcomeName").textContent="خوش آمدی، "+result.display_name;
+    feedback.textContent=result.message;
+  }catch(error){feedback.textContent=error.message||"ارتباط با سرور برقرار نشد."}
+  finally{button.disabled=false}
+});
 $("customerAddressForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!customerCredentials)return;
