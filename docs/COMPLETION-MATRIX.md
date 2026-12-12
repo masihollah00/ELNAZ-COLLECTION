@@ -19,7 +19,7 @@ This document distinguishes implemented code from external setup and live-produc
 - [x] Owner-only product/order/customer/promotion/support/review/return/settings/report management.
 - [x] CSV catalog import/export and bulk catalog actions.
 - [x] Manual JSON database backup endpoint.
-- [x] Owner-only JSON backup restore workflow with explicit confirmation, strict schema validation, transactional replacement, rollback on failure, and PostgreSQL sequence synchronization.
+- [x] Owner-only JSON backup restore workflow with explicit confirmation, exact table and row column validation, atomic transactional replacement with PostgreSQL sequence synchronization, and rollback on failure.
 - [x] Audit log, login throttling, CSRF, secure cookies and security response headers.
 - [x] Warning when at least three failed admin logins are logged in one hour.
 - [x] Owner-only audit CSV export with time ranges, row cap, no-store headers, and spreadsheet formula neutralization.
