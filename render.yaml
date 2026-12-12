@@ -22,6 +22,16 @@ services:
         value: "0"
       - key: FREE_SHIPPING_THRESHOLD_TOMAN
         value: "0"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: UPLOADCARE_PUBLIC_KEY
+        sync: false
+      - key: UPLOADCARE_CDN_BASE
+        value: https://ucarecdn.com
+      - key: RATELIMIT_STORAGE_URI
+        sync: false
+      - key: SHIPPING_PROVIDER
+        value: "تنظیم نشده"
 
 databases:
   - name: elnaz-collection-db
