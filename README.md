@@ -136,7 +136,7 @@ The repository includes the following implemented application areas, backed by F
 - SMS notifications are intentionally excluded.
 - Wallet functionality is intentionally excluded.
 - Payment gateway activation is postponed until the final launch stage.
-- The requested exact Elnaz Collection logo artwork and final campaign/hero photograph must be supplied as image assets and installed; text wordmarks or CSS artwork are not substitutes.
+- The exact supplied Elnaz Collection logo artwork is installed as `static/images/elnaz-original-logo.webp` and used across storefront headers/footers. The supplied campaign hero asset is installed as `static/images/elnaz-hero-campaign.webp`.
 - A 2,000-item catalog requires genuine product records, descriptions, variants, stock and licensed product photography. The import template is available; fabricated catalog entries are not shipped.
 - Custom domain, payment provider credentials, shipping-provider account/API, CDN configuration, and any marketplace/trust-mark integrations require the store owner's external accounts and verification.
 - Render production deployment and real transaction/backup-restore drills must be verified on the live service; a passing GitHub test run does not prove production readiness.
