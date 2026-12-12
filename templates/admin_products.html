@@ -12,7 +12,7 @@
 <label>تعداد موجودی<input name="stock_quantity" type="number" min="0" value="{{editing.stock_quantity if editing else 0}}" required></label>
 <label class="wide">آدرس تصویر اصلی<input name="image_url" type="url" placeholder="https://..." value="{{editing.image_url if editing and editing.image_url else ''}}"></label>
 <label class="wide">گالری تصاویر — آدرس هر تصویر در یک خط<textarea name="gallery_urls" rows="3" placeholder="https://...">{{ gallery_value }}</textarea></label>
-<label class="wide">افزودن تصاویر از دستگاه<input type="file" name="gallery_files" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple><small>حداکثر ۸ تصویر در هر بار، هر تصویر تا ۵ مگابایت؛ فضای ذخیره‌سازی امن Cloudinary لازم است.</small></label>
+<label class="wide">افزودن تصاویر از دستگاه<input type="file" name="gallery_files" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple><small>حداکثر ۸ تصویر در هر بار، هر تصویر تا ۵ مگابایت؛ اتصال Uploadcare در Render لازم است.</small></label>
 {% if gallery_urls %}<div class="wide gallery-preview">{% for image in gallery_urls %}<a href="{{image}}" target="_blank" rel="noopener"><img src="{{image}}" alt="تصویر محصول"></a>{% endfor %}</div>{% endif %}
 <label class="wide">توضیحات<textarea name="description" rows="2">{{editing.description if editing else ''}}</textarea></label>
 <label>سایزها (با ویرگول)<input name="sizes" placeholder="S, M, L, XL" value="{{ sizes_value }}"></label>
