@@ -565,7 +565,8 @@ class StoreApiTests(unittest.TestCase):
             "action": "publish", "product_ids": [str(self.product.id)]
         })
         self.assertEqual(denied.status_code, 400)
-        self.assertFalse(self.product.is_active)
+        self.assertTrue(self.product.is_active)
+        self.assertFalse(self.product.is_featured)
 
         with self.client.session_transaction() as session:
             session["owner_authenticated"] = True
