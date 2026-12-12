@@ -475,5 +475,13 @@ class StoreApiTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
 
+
+    def test_homepage_category_discovery_section(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"category-editorial", response.data)
+        self.assertIn(b"category-feature-women", response.data)
+        self.assertIn(b"category-feature-hair", response.data)
+
 if __name__ == "__main__":
     unittest.main()
