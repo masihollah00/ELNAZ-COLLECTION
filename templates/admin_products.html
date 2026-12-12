@@ -1,45 +1,45 @@
-{% extends "admin_base.html" %}{% block title %}محصولات{% endblock %}{% block content %}
-<div class="page-head"><div><p class="eyebrow">CATALOG MANAGEMENT</p><h1>محصولات و موجودی</h1><p class="muted">ثبت و ویرایش کالا، قیمت، سایز، رنگ و موجودی</p></div></div>
-<section class="panel"><h2>{{ "ویرایش محصول" if editing else "افزودن محصول" }}</h2>
-<form method="post" enctype="multipart/form-data" action="{{url_for('admin_product_save')}}" class="product-form">
-<input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{editing.id if editing else ''}}">
-<label>نام محصول<input name="title" required maxlength="220" value="{{editing.title if editing else ''}}"></label>
-<label>شناسه کالا (SKU)<input name="sku" required maxlength="80" value="{{editing.sku if editing else ''}}"></label>
-<label>نشانی یکتا<input name="slug" maxlength="180" value="{{editing.slug if editing else ''}}"></label>
-<label>دسته‌بندی<select name="category">{% for key,label in [('women','زنانه'),('men','مردانه'),('underwear','لباس زیر'),('hair_accessories','اکسسوری مو')] %}<option value="{{key}}" {% if editing and editing.category==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
-<label>قیمت به تومان<input name="price_toman" type="number" min="0" required value="{{editing.price_toman if editing else ''}}"></label>
-<label>قیمت قبل از تخفیف<input name="compare_at_toman" type="number" min="0" value="{{editing.compare_at_toman if editing and editing.compare_at_toman else ''}}"></label>
-<label>تعداد موجودی<input name="stock_quantity" type="number" min="0" value="{{editing.stock_quantity if editing else 0}}" required></label>
-<label class="wide">آدرس تصویر اصلی<input name="image_url" type="url" placeholder="https://..." value="{{editing.image_url if editing and editing.image_url else ''}}"></label>
-<label class="wide">گالری تصاویر — آدرس هر تصویر در یک خط<textarea name="gallery_urls" rows="3" placeholder="https://...">{{ gallery_value }}</textarea></label>
-<label class="wide">افزودن تصاویر از دستگاه<input type="file" name="gallery_files" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple><small>حداکثر ۸ تصویر در هر بار، هر تصویر تا ۵ مگابایت؛ اتصال Uploadcare در Render لازم است.</small></label>
-{% if gallery_urls %}<div class="wide gallery-preview">{% for image in gallery_urls %}<a href="{{image}}" target="_blank" rel="noopener"><img src="{{image}}" alt="تصویر محصول"></a>{% endfor %}</div>{% endif %}
-<label class="wide">توضیحات<textarea name="description" rows="2">{{editing.description if editing else ''}}</textarea></label>
-<label>سایزها (با ویرگول)<input name="sizes" placeholder="S, M, L, XL" value="{{ sizes_value }}"></label>
-<label>رنگ‌ها (با ویرگول)<input name="colors" placeholder="مشکی, سفید, کرم" value="{{ colors_value }}"></label>
-<label class="check"><input type="checkbox" name="is_active" {% if editing and editing.is_active %}checked{% endif %}> انتشار در فروشگاه</label>
-<label class="check"><input type="checkbox" name="is_featured" {% if editing and editing.is_featured %}checked{% endif %}> محصول ویژه</label>
-<button class="primary wide" type="submit">ذخیره محصول</button>{% if editing %}<a class="wide" href="{{url_for('admin_products')}}">انصراف از ویرایش</a>{% endif %}
-</form></section>
-<section class="panel catalog-tools">
-  <h2>درون‌ریزی و خروجی کاتالوگ</h2>
-  <p class="muted">برای افزودن یا به‌روزرسانی گروهی تا ۲۰۰۰ محصول، فایل CSV را طبق الگوی نمونه آماده کنید. کالاهای دارای SKU یکسان به‌روزرسانی می‌شوند؛ کالاهای جدید ایجاد می‌شوند.</p>
-  <form method="post" enctype="multipart/form-data" action="{{url_for('admin_product_import')}}" class="catalog-import-form">
-    <input type="hidden" name="_csrf" value="{{csrf_token()}}">
-    <input type="file" name="products_csv" accept=".csv,text/csv" required>
-    <button class="primary" type="submit">درون‌ریزی CSV</button>
-    <a class="catalog-export" href="{{url_for('admin_product_export')}}">دریافت خروجی کامل CSV ↓</a>
-    <a class="catalog-export" href="{{url_for('static',filename='products-import-template.csv')}}">دریافت الگوی CSV ↓</a>
+{% extends "admin_base.html" %}
+{% block title %}محصولات{% endblock %}
+{% block content %}
+<div class="page-head admin-products-head"><div><p class="eyebrow">CATALOG MANAGEMENT</p><h1>محصولات و موجودی</h1><p class="muted">کاتالوگ ELNAZ COLLECTION را با دقت مدیریت کنید.</p></div><a class="admin-store-link" href="{{url_for('admin_product_export')}}">خروجی کاتالوگ ↓</a></div>
+<section class="panel admin-product-editor">
+  <div class="admin-panel-heading"><div><p class="eyebrow">PRODUCT EDITOR</p><h2>{{ "ویرایش اطلاعات محصول" if editing else "افزودن محصول جدید" }}</h2><p class="muted">اطلاعات دقیق محصول، تجربه خرید بهتری برای مشتری می‌سازد.</p></div>{% if editing %}<span class="editing-pill">حالت ویرایش</span>{% else %}<span class="new-product-pill">محصول تازه</span>{% endif %}</div>
+  <form method="post" enctype="multipart/form-data" action="{{url_for('admin_product_save')}}" class="product-form admin-product-form">
+    <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{editing.id if editing else ''}}">
+    <div class="form-section-title wide"><span>۱</span><div><b>اطلاعات پایه</b><small>نام، شناسه و دسته‌بندی محصول</small></div></div>
+    <label>نام محصول<input name="title" required maxlength="220" value="{{editing.title if editing else ''}}" placeholder="مثلاً مانتو لینن یقه‌دار"></label>
+    <label>شناسه کالا (SKU)<input name="sku" required maxlength="80" value="{{editing.sku if editing else ''}}" placeholder="مثلاً ELN-001"></label>
+    <label>نشانی یکتا<input name="slug" maxlength="180" value="{{editing.slug if editing else ''}}" placeholder="در صورت خالی بودن، خودکار ساخته می‌شود"></label>
+    <label>دسته‌بندی<select name="category">{% for key,label in [('women','زنانه'),('men','مردانه'),('underwear','لباس زیر'),('hair_accessories','اکسسوری مو')] %}<option value="{{key}}" {% if editing and editing.category==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
+    <div class="form-section-title wide"><span>۲</span><div><b>قیمت‌گذاری و موجودی</b><small>قیمت نهایی، قیمت قبلی و تعداد قابل فروش</small></div></div>
+    <label>قیمت فروش (تومان)<input name="price_toman" type="number" min="0" required value="{{editing.price_toman if editing else ''}}" placeholder="مثلاً ۱۲۵۰۰۰۰"></label>
+    <label>قیمت قبل از تخفیف (تومان)<input name="compare_at_toman" type="number" min="0" value="{{editing.compare_at_toman if editing and editing.compare_at_toman else ''}}" placeholder="اختیاری"></label>
+    <label>تعداد موجودی<input name="stock_quantity" type="number" min="0" value="{{editing.stock_quantity if editing else 0}}" required></label>
+    <div class="form-section-title wide"><span>۳</span><div><b>تصاویر محصول</b><small>تصویر اصلی و گالری تصاویر</small></div></div>
+    <label class="wide">آدرس تصویر اصلی<input name="image_url" type="url" placeholder="https://..." value="{{editing.image_url if editing and editing.image_url else ''}}"></label>
+    <label class="wide">گالری تصاویر — هر آدرس در یک خط<textarea name="gallery_urls" rows="3" placeholder="https://...">{{ gallery_value }}</textarea></label>
+    <label class="wide admin-file-field">انتخاب تصاویر از دستگاه<input type="file" name="gallery_files" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple><small>حداکثر ۸ تصویر در هر بار، هر تصویر تا ۵ مگابایت؛ اتصال Uploadcare در Render لازم است.</small></label>
+    {% if gallery_urls %}<div class="wide gallery-preview">{% for image in gallery_urls %}<a href="{{image}}" target="_blank" rel="noopener"><img src="{{image}}" alt="تصویر محصول"></a>{% endfor %}</div>{% endif %}
+    <div class="form-section-title wide"><span>۴</span><div><b>جزئیات و ویژگی‌ها</b><small>توضیحات قابل نمایش به مشتری، سایز و رنگ</small></div></div>
+    <label class="wide">توضیحات محصول<textarea name="description" rows="4" placeholder="جنس، ویژگی‌ها، نحوه نگهداری و جزئیات کاربردی را بنویسید.">{{editing.description if editing else ''}}</textarea></label>
+    <label>سایزها (با ویرگول)<input name="sizes" placeholder="S, M, L, XL" value="{{ sizes_value }}"></label>
+    <label>رنگ‌ها (با ویرگول)<input name="colors" placeholder="مشکی, سفید, کرم" value="{{ colors_value }}"></label>
+    <div class="form-section-title wide"><span>۵</span><div><b>وضعیت انتشار</b><small>مشخص کنید محصول در فروشگاه نمایش داده شود یا خیر.</small></div></div>
+    <label class="check admin-check"><input type="checkbox" name="is_active" {% if editing and editing.is_active %}checked{% endif %}> انتشار در فروشگاه</label>
+    <label class="check admin-check"><input type="checkbox" name="is_featured" {% if editing and editing.is_featured %}checked{% endif %}> محصول ویژه</label>
+    <button class="primary wide admin-save-product" type="submit">{{ "ذخیره تغییرات محصول" if editing else "ثبت محصول در کاتالوگ" }}</button>{% if editing %}<a class="wide admin-cancel-edit" href="{{url_for('admin_products')}}">انصراف از ویرایش</a>{% endif %}
   </form>
+</section>
+<section class="panel catalog-tools admin-catalog-tools">
+  <div class="admin-panel-heading"><div><p class="eyebrow">BULK CATALOG TOOLS</p><h2>درون‌ریزی و خروجی کاتالوگ</h2><p class="muted">مدیریت گروهی محصولات از طریق فایل CSV</p></div></div>
+  <p class="muted">برای افزودن یا به‌روزرسانی گروهی تا ۲۰۰۰ محصول، فایل CSV را طبق الگوی نمونه آماده کنید. کالاهای دارای SKU یکسان به‌روزرسانی می‌شوند؛ کالاهای جدید ایجاد می‌شوند.</p>
+  <form method="post" enctype="multipart/form-data" action="{{url_for('admin_product_import')}}" class="catalog-import-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="file" name="products_csv" accept=".csv,text/csv" required><button class="primary" type="submit">درون‌ریزی CSV</button><a class="catalog-export" href="{{url_for('admin_product_export')}}">دریافت خروجی کامل CSV ↓</a><a class="catalog-export" href="{{url_for('static',filename='products-import-template.csv')}}">دریافت الگوی CSV ↓</a></form>
   <small>دسته‌ها: women، men، underwear، hair_accessories · ستون‌های اصلی: title، sku، category، price_toman، stock_quantity</small>
 </section>
-<div class="section-head"><h2>فهرست محصولات</h2><form method="get"><input name="q" value="{{request.args.get('q','')}}" placeholder="نام یا SKU"><button>جست‌وجو</button></form></div>
-<div class="table-wrap"><table><thead><tr><th>محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
-{% for p in products %}<tr><td><b>{{p.title}}</b><small>{{p.sku}}</small></td><td>{{{'women':'زنانه','men':'مردانه','kids':'لباس زیر','underwear':'لباس زیر','hair_accessories':'اکسسوری مو'}.get(p.category,p.category)}}</td><td>{{"{:,}".format(p.price_toman)}} تومان</td><td>{{p.stock_quantity}}</td><td>{{'منتشر' if p.is_active else 'پیش‌نویس'}}</td><td><a href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a> <form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger">بایگانی</button></form></td></tr>{% else %}<tr><td colspan="6">محصولی ثبت نشده است.</td></tr>{% endfor %}
+<div class="section-head admin-section-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h2>فهرست محصولات</h2><small class="muted">{{pagination.total}} محصول در کاتالوگ</small></div><form method="get" class="admin-product-search"><input name="q" value="{{request.args.get('q','')}}" placeholder="جست‌وجوی نام یا SKU" aria-label="جست‌وجوی نام یا شناسه کالا"><button type="submit">جست‌وجو</button>{% if request.args.get('q') %}<a href="{{url_for('admin_products')}}">پاک‌کردن</a>{% endif %}</form></div>
+<div class="table-wrap admin-table-wrap"><table class="admin-products-table"><thead><tr><th>محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+{% for p in products %}<tr><td><div class="admin-product-cell">{% if p.image_url %}<img src="{{p.image_url}}" alt="" loading="lazy">{% else %}<span class="admin-product-no-image">EC</span>{% endif %}<div><b>{{p.title}}</b><small>{{p.sku}}</small></div></div></td><td>{{{'women':'زنانه','men':'مردانه','kids':'لباس زیر','underwear':'لباس زیر','hair_accessories':'اکسسوری مو'}.get(p.category,p.category)}}</td><td class="admin-money">{{"{:,}".format(p.price_toman)}} تومان</td><td><span class="stock-count {% if p.stock_quantity <= 3 %}stock-low{% endif %}">{{p.stock_quantity}}</span></td><td><span class="admin-product-status {% if p.is_active %}is-published{% else %}is-draft{% endif %}">{{'منتشرشده' if p.is_active else 'پیش‌نویس'}}</span></td><td><div class="admin-row-actions"><a class="edit-product-link" href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a><form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger" type="submit">بایگانی</button></form></div></td></tr>
+{% else %}<tr><td colspan="6" class="admin-empty-row">محصولی برای نمایش وجود ندارد.</td></tr>{% endfor %}
 </tbody></table></div>
-<nav class="admin-pagination" aria-label="صفحه‌های محصولات">
-  {% if pagination.has_prev %}<a href="{{url_for('admin_products',page=pagination.prev_num,q=request.args.get('q',''))}}">← قبلی</a>{% endif %}
-  <span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} محصول</span>
-  {% if pagination.has_next %}<a href="{{url_for('admin_products',page=pagination.next_num,q=request.args.get('q',''))}}">بعدی →</a>{% endif %}
-</nav>
+<nav class="admin-pagination" aria-label="صفحه‌های محصولات">{% if pagination.has_prev %}<a href="{{url_for('admin_products',page=pagination.prev_num,q=request.args.get('q',''))}}">← قبلی</a>{% endif %}<span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} محصول</span>{% if pagination.has_next %}<a href="{{url_for('admin_products',page=pagination.next_num,q=request.args.get('q',''))}}">بعدی →</a>{% endif %}</nav>
 {% endblock %}
