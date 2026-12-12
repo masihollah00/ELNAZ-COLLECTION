@@ -140,7 +140,11 @@ $("trackingForm").addEventListener("submit",async e=>{
     if(!response.ok)throw new Error(result.error||"پیگیری سفارش انجام نشد.");
     const created=new Date(result.created_at);
     const date=Number.isNaN(created.getTime())?"—":created.toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"});
-    resultBox.innerHTML='<div class="tracking-card"><span>کد سفارش</span><strong>'+escapeHtml(result.order_number)+'</strong><span>وضعیت فعلی</span><strong>'+escapeHtml(result.status_label)+'</strong><span>زمان ثبت</span><strong>'+escapeHtml(date)+'</strong><span>مبلغ سفارش</span><strong>'+money(result.total_toman)+'</strong><span>امتیاز باشگاه مشتریان</span><strong>'+faNumber(result.loyalty_points||0)+' امتیاز</strong></div>';
+    const shipped=result.shipped_at?new Date(result.shipped_at):null;
+    const shippedDate=shipped&&!Number.isNaN(shipped.getTime())?shipped.toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"}):"—";
+    const trackingLink=/^https?:\\/\\//i.test(result.tracking_url||"")?'<a class="tracking-external-link" href="'+escapeHtml(result.tracking_url)+'" target="_blank" rel="noopener noreferrer">پیگیری در سامانه شرکت پستی ↗</a>':"";
+    const shipment=result.tracking_code?'<div class="tracking-shipment"><span>شرکت حمل</span><strong>'+escapeHtml(result.shipping_provider||"—")+'</strong><span>کد رهگیری مرسوله</span><strong dir="ltr">'+escapeHtml(result.tracking_code)+'</strong><span>تاریخ ارسال</span><strong>'+escapeHtml(shippedDate)+'</strong>'+(result.delivery_note?'<span>توضیحات ارسال</span><strong>'+escapeHtml(result.delivery_note)+'</strong>':"")+trackingLink+'</div>':'<p class="tracking-pending">اطلاعات کد رهگیری هنوز ثبت نشده است. پس از تحویل مرسوله به شرکت پستی، این بخش به‌روزرسانی می‌شود.</p>';
+    resultBox.innerHTML='<div class="tracking-card"><span>کد سفارش</span><strong>'+escapeHtml(result.order_number)+'</strong><span>وضعیت فعلی</span><strong>'+escapeHtml(result.status_label)+'</strong><span>زمان ثبت</span><strong>'+escapeHtml(date)+'</strong><span>مبلغ سفارش</span><strong>'+money(result.total_toman)+'</strong><span>امتیاز باشگاه مشتریان</span><strong>'+faNumber(result.loyalty_points||0)+' امتیاز</strong></div>'+shipment;
   }catch(error){resultBox.textContent=error.message||"خطا در ارتباط با سرور."}
   finally{button.disabled=false;button.textContent="بررسی وضعیت سفارش"}
 });
