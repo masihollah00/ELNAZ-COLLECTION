@@ -92,6 +92,23 @@ class StoreApiTests(unittest.TestCase):
         items = response.get_json()["items"]
         self.assertEqual(items[0]["id"], title_match.id)
 
+
+    def test_product_page_shows_purchase_tools_and_breadcrumb_schema(self):
+        response = self.client.get("/product/test-product")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        self.assertIn('id="copyProductSku"', page)
+        self.assertIn('id="shareProduct"', page)
+        self.assertIn('id="productFavoriteToggle"', page)
+        self.assertIn('id="productQuantity"', page)
+        self.assertIn('id="productLiveTotal"', page)
+        self.assertIn('"@type": "BreadcrumbList"', page)
+        self.assertIn('href="/pages/shipping"', page)
+        self.assertIn('href="/pages/returns"', page)
+
+    def test_product_quantity_control_is_limited_to_real_stock(self):
+        response = self.client.get("/product/test-product")
+        self.assertIn(b'max="4"', response.data)
     def test_product_detail_returns_variants(self):
         response = self.client.get(f"/api/v1/products/{self.product.id}")
         self.assertEqual(response.status_code, 200)
