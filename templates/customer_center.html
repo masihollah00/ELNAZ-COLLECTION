@@ -39,10 +39,26 @@
         <article class="customer-stat"><span>امتیاز قابل استفاده</span><strong id="customerPoints">۰</strong><small>باشگاه مشتریان</small></article>
         <article class="customer-stat"><span>امتیاز کسب‌شده</span><strong id="customerLifetimePoints">۰</strong><small>مجموع امتیازها</small></article>
       </div>
-      <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">01 / ORDER HISTORY</span><h2>تاریخچه سفارش‌ها</h2></div><span id="customerOrderLabel">—</span></div><div id="customerOrders" class="customer-order-list"></div></section>
+      <section class="customer-section customer-address-section">
+        <div class="customer-section-heading"><div><span class="eyebrow">01 / SAVED ADDRESSES</span><h2>دفتر نشانی‌های من</h2></div><span id="customerAddressCount">۰ از ۵ نشانی</span></div>
+        <p class="customer-muted">نشانی‌ها به‌صورت امن و بر اساس شماره تماس تأییدشده ذخیره می‌شوند؛ برای مدیریت آن‌ها دوباره نیازی به ورود جداگانه نیست.</p>
+        <div id="customerAddresses" class="customer-address-list"></div>
+        <form id="customerAddressForm" class="customer-address-form">
+          <input type="hidden" name="address_id">
+          <label>عنوان نشانی<input name="label" maxlength="60" placeholder="مثلاً خانه یا محل کار" required></label>
+          <label>استان<input name="province" maxlength="100" required></label>
+          <label>شهر<input name="city" maxlength="100" required></label>
+          <label class="address-wide">نشانی کامل<textarea name="address" maxlength="2000" rows="3" required placeholder="خیابان، کوچه، پلاک و واحد"></textarea></label>
+          <label>کد پستی ۱۰ رقمی<input name="postal_code" inputmode="numeric" maxlength="10" pattern="[0-9۰-۹٠-٩]{10}" placeholder="اختیاری"></label>
+          <label class="address-default-choice"><input type="checkbox" name="is_default"> نشانی پیش‌فرض من باشد</label>
+          <div class="address-form-actions"><button class="solid-button" id="customerAddressSave" type="submit">ذخیره نشانی</button><button class="outline-button" id="customerAddressCancel" type="button" hidden>انصراف از ویرایش</button></div>
+          <p id="customerAddressFeedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">02 / ORDER HISTORY</span><h2>تاریخچه سفارش‌ها</h2></div><h2>تاریخچه سفارش‌ها</h2></div><span id="customerOrderLabel">—</span></div><div id="customerOrders" class="customer-order-list"></div></section>
       <div class="customer-lower-grid">
-        <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">02 / RETURNS & EXCHANGE</span><h2>درخواست‌های بازگشت</h2></div></div><div id="customerReturns" class="customer-compact-list"></div><a class="customer-inline-link" href="/returns/request">ثبت درخواست جدید ←</a></section>
-        <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">03 / CUSTOMER CARE</span><h2>گفت‌وگوهای پشتیبانی</h2></div></div><div id="customerTickets" class="customer-compact-list"></div><a class="customer-inline-link" href="/support">ثبت یا ادامه گفت‌وگو ←</a></section>
+        <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">03 / RETURNS & EXCHANGE</span><h2>درخواست‌های بازگشت</h2></div></div><div id="customerReturns" class="customer-compact-list"></div><a class="customer-inline-link" href="/returns/request">ثبت درخواست جدید ←</a></section>
+        <section class="customer-section"><div class="customer-section-heading"><div><span class="eyebrow">04 / CUSTOMER CARE</span><h2>گفت‌وگوهای پشتیبانی</h2></div></div><div id="customerTickets" class="customer-compact-list"></div><a class="customer-inline-link" href="/support">ثبت یا ادامه گفت‌وگو ←</a></section>
       </div>
       <section class="customer-shortcuts"><a href="/support"><span>01</span><b>مرکز پشتیبانی</b><small>ثبت و پیگیری درخواست</small><i>←</i></a><a href="/pages/shipping"><span>02</span><b>روش‌های ارسال</b><small>اطلاعات تحویل سفارش</small><i>←</i></a><a href="/pages/returns"><span>03</span><b>شرایط بازگشت</b><small>قوانین مرجوعی و تعویض</small><i>←</i></a><a href="/#shop"><span>04</span><b>علاقه‌مندی‌ها و مقایسه</b><small>در همین دستگاه ذخیره می‌شوند</small><i>←</i></a></section>
       <p class="customer-device-note">این نمای مشتری با اطلاعات سفارش تأیید می‌شود. علاقه‌مندی‌ها و مقایسه در مرورگر همین دستگاه نگهداری می‌شوند و هنوز بین دستگاه‌ها همگام‌سازی نمی‌شوند.</p>
@@ -56,12 +72,42 @@ const money=value=>faNumber(value)+" تومان";
 const safe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const dateText=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"})};
 const trackingHref=value=>{try{const url=new URL(value);return url.protocol==="https:"?url.href:""}catch{return ""}};
+let customerCredentials=null;
+let customerAddresses=[];
+function renderCustomerAddresses(addresses){
+  customerAddresses=Array.isArray(addresses)?addresses:[];
+  $("customerAddressCount").textContent=faNumber(customerAddresses.length)+" از ۵ نشانی";
+  $("customerAddresses").innerHTML=customerAddresses.length?customerAddresses.map(item=>
+    '<article class="customer-address-card"><div class="customer-address-card-head"><div><span class="eyebrow">'+safe(item.label)+'</span>'+(item.is_default?'<b class="customer-default-tag">نشانی پیش‌فرض</b>':"")+'</div><div class="customer-address-actions"><button type="button" data-address-action="edit" data-address-id="'+item.id+'">ویرایش</button><button type="button" data-address-action="copy" data-address-id="'+item.id+'">کپی</button><button type="button" data-address-action="delete" data-address-id="'+item.id+'">حذف</button>'+(item.is_default?"":'<button type="button" data-address-action="default" data-address-id="'+item.id+'">پیش‌فرض کردن</button>')+'</div></div><p>'+safe(item.province)+'، '+safe(item.city)+'، '+safe(item.address)+'</p><small>کد پستی: '+safe(item.postal_code||"ثبت نشده")+'</small></article>'
+  ).join(""):'<p class="customer-empty">هنوز نشانی ذخیره‌شده‌ای نداری. می‌توانی تا ۵ نشانی ثبت کنی.</p>';
+  $("customerAddressForm").querySelector('[name="address_id"]').value="";
+  $("customerAddressForm").querySelector('[name="label"]').value="";
+  $("customerAddressForm").querySelector('[name="province"]').value="";
+  $("customerAddressForm").querySelector('[name="city"]').value="";
+  $("customerAddressForm").querySelector('[name="address"]').value="";
+  $("customerAddressForm").querySelector('[name="postal_code"]').value="";
+  $("customerAddressForm").querySelector('[name="is_default"]').checked=!customerAddresses.length;
+  $("customerAddressSave").textContent="ذخیره نشانی";
+  $("customerAddressCancel").hidden=true;
+  $("customerAddressForm").querySelectorAll("input,textarea").forEach(field=>{if(field.name!=="is_default")field.disabled=customerAddresses.length>=5&&!$("customerAddressForm").querySelector('[name="address_id"]').value});
+}
+async function refreshCustomerAddresses(){
+  if(!customerCredentials)return;
+  const response=await fetch("/api/v1/customer/overview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(customerCredentials)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"بازیابی نشانی‌ها انجام نشد.");
+  renderCustomerAddresses(data.addresses);
+}
+function addressPayload(item,isDefault=item.is_default){
+  return {...customerCredentials,label:item.label,province:item.province,city:item.city,address:item.address,postal_code:item.postal_code||"",is_default:isDefault};
+}
 function renderCustomer(data){
   $("customerWelcomeName").textContent="خوش آمدی، "+data.customer_name;
   $("customerOrderCount").textContent=faNumber(data.order_count);
   $("customerPoints").textContent=faNumber(data.loyalty?.points||0);
   $("customerLifetimePoints").textContent=faNumber(data.loyalty?.lifetime_points||0);
   $("customerOrderLabel").textContent=faNumber(data.orders.length)+" سفارش";
+  renderCustomerAddresses(data.addresses);
   $("customerOrders").innerHTML=data.orders.length?data.orders.map(order=>{
     const items=Array.isArray(order.items)?order.items:[];
     const events=Array.isArray(order.events)?order.events:[];
@@ -77,10 +123,59 @@ $("customerAccessForm").addEventListener("submit",async event=>{
   event.preventDefault();const form=event.currentTarget,button=$("customerAccessSubmit"),feedback=$("customerAccessFeedback");
   button.disabled=true;button.textContent="در حال بررسی...";feedback.textContent="";
   const payload=Object.fromEntries(new FormData(form).entries());
-  try{const response=await fetch("/api/v1/customer/overview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||"بررسی اطلاعات انجام نشد.");renderCustomer(data)}
+  try{const response=await fetch("/api/v1/customer/overview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||"بررسی اطلاعات انجام نشد.");customerCredentials={order_number:payload.order_number,phone:payload.phone};renderCustomer(data)}
   catch(error){feedback.textContent=error.message||"ارتباط با سرور برقرار نشد."}
   finally{button.disabled=false;button.innerHTML='نمایش فضای مشتری <span>←</span>'}
 });
-$("customerLogout").addEventListener("click",()=>{$("customerDashboard").hidden=true;$("customerAccess").hidden=false;$("customerAccessForm").reset();$("customerAccessFeedback").textContent="برای خروج، اطلاعات نمایش‌داده‌شده پاک شد.";$("customerOrders").replaceChildren();$("customerReturns").replaceChildren();$("customerTickets").replaceChildren()});
+$("customerLogout").addEventListener("click",()=>{customerCredentials=null;customerAddresses=[];$("customerAddressForm").reset();$("customerAddressFeedback").textContent="";$("customerDashboard").hidden=true;$("customerAccess").hidden=false;$("customerAccessForm").reset();$("customerAccessFeedback").textContent="برای خروج، اطلاعات نمایش‌داده‌شده پاک شد.";$("customerOrders").replaceChildren();$("customerReturns").replaceChildren();$("customerTickets").replaceChildren()});
+
+$("customerAddressForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!customerCredentials)return;
+  const form=event.currentTarget,button=$("customerAddressSave"),feedback=$("customerAddressFeedback");
+  const payload={...customerCredentials,...Object.fromEntries(new FormData(form).entries()),is_default:form.elements.is_default.checked};
+  button.disabled=true;feedback.textContent="در حال ذخیره نشانی...";
+  try{
+    const response=await fetch("/api/v1/customer/addresses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result=await response.json();if(!response.ok)throw new Error(result.error||"ذخیره نشانی انجام نشد.");
+    feedback.textContent=result.message;await refreshCustomerAddresses();
+  }catch(error){feedback.textContent=error.message||"ارتباط با سرور برقرار نشد."}
+  finally{button.disabled=false}
+});
+$("customerAddressCancel").addEventListener("click",()=>{renderCustomerAddresses(customerAddresses);$("customerAddressFeedback").textContent=""});
+$("customerAddresses").addEventListener("click",async event=>{
+  const button=event.target.closest("[data-address-action]");if(!button||!customerCredentials)return;
+  const item=customerAddresses.find(address=>address.id===Number(button.dataset.addressId));if(!item)return;
+  const action=button.dataset.addressAction,feedback=$("customerAddressFeedback");
+  if(action==="edit"){
+    const form=$("customerAddressForm");
+    for(const key of ["label","province","city","address","postal_code"])form.elements[key].value=item[key]||"";
+    form.elements.address_id.value=item.id;form.elements.is_default.checked=Boolean(item.is_default);
+    form.querySelectorAll("input,textarea").forEach(field=>field.disabled=false);
+    $("customerAddressSave").textContent="ذخیره تغییرات";$("customerAddressCancel").hidden=false;
+    form.scrollIntoView({behavior:"smooth",block:"center"});return;
+  }
+  if(action==="copy"){
+    const text=[item.label,item.province+"، "+item.city,item.address,"کد پستی: "+(item.postal_code||"ثبت نشده")].join("\n");
+    try{await navigator.clipboard.writeText(text);feedback.textContent="نشانی کپی شد."}
+    catch{feedback.textContent="کپی خودکار در این مرورگر در دسترس نیست."}
+    return;
+  }
+  try{
+    button.disabled=true;
+    if(action==="delete"){
+      if(!window.confirm("این نشانی حذف شود؟"))return;
+      const response=await fetch("/api/v1/customer/addresses/"+item.id,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify(customerCredentials)});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"حذف نشانی انجام نشد.");
+      feedback.textContent=result.message;
+    }else if(action==="default"){
+      const response=await fetch("/api/v1/customer/addresses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(addressPayload(item,true))});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"تغییر نشانی پیش‌فرض انجام نشد.");
+      feedback.textContent="نشانی پیش‌فرض تغییر کرد.";
+    }
+    await refreshCustomerAddresses();
+  }catch(error){feedback.textContent=error.message||"ارتباط با سرور برقرار نشد."}
+  finally{button.disabled=false}
+});
 </script>
 </body></html>
