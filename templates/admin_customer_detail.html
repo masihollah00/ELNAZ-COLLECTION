@@ -1,0 +1,24 @@
+{% extends "admin_base.html" %}
+{% block title %}پرونده مشتری{% endblock %}
+{% block content %}
+<div class="page-head crm-head"><div><p class="eyebrow">CUSTOMER PROFILE · ELNAZ</p><h1>{{ customer_name or "پرونده مشتری" }}</h1><p class="muted" dir="ltr">{{ phone }}</p></div><a class="crm-back-link" href="{{ url_for('admin_customers') }}">← بازگشت به مشتریان</a></div>
+<section class="crm-profile-grid">
+ <article><span>تعداد سفارش‌ها</span><strong>{{ orders|length }}</strong><small>آخرین ۱۰۰ سفارش</small></article>
+ <article><span>امتیاز قابل‌استفاده</span><strong>{{ "{:,}".format(account.points if account else 0) }}</strong><small>موجودی فعلی باشگاه</small></article>
+ <article><span>کل امتیازهای کسب‌شده</span><strong>{{ "{:,}".format(account.lifetime_points if account else 0) }}</strong><small>بدون کسر تعدیلات دستی</small></article>
+</section>
+<section class="panel crm-loyalty-panel"><div class="crm-list-heading"><div><p class="eyebrow">LOYALTY WALLET</p><h2>مدیریت امتیاز وفاداری</h2></div><span class="crm-loyalty-tag">ثبت‌شده در گزارش امنیتی</span></div>
+<p class="crm-rule-note">طبق قاعده فعلی، پس از تحویل سفارش به ازای هر ۱۰٬۰۰۰ تومان مبلغ سفارش یک امتیاز ثبت می‌شود. تغییر دستی فقط موجودی قابل‌استفاده را تغییر می‌دهد و سابقه امتیازهای کسب‌شده را دست‌کاری نمی‌کند.</p>
+<form class="crm-points-form" method="post" action="{{ url_for('admin_customer_points') }}">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="phone" value="{{ phone }}">
+<label>مقدار تغییر امتیاز<input type="number" name="delta" min="-1000000" max="1000000" step="1" required placeholder="مثلاً ۲۰ یا -۵"></label>
+<label>دلیل تغییر<input type="text" name="reason" minlength="4" maxlength="240" required placeholder="علت اعطای امتیاز یا اصلاح موجودی"></label>
+<button class="primary">ثبت تغییر امتیاز</button>
+</form>
+</section>
+<section class="panel crm-history-panel"><div class="crm-list-heading"><div><p class="eyebrow">PURCHASE HISTORY</p><h2>تاریخچه سفارش‌ها</h2></div><small>{{ orders|length }} مورد</small></div>
+<div class="table-wrap"><table class="crm-table"><thead><tr><th>شماره سفارش</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ</th><th>امتیاز</th></tr></thead><tbody>
+{% for order in orders %}<tr><td class="crm-order-code">{{ order.order_number }}</td><td>{{ order.created_at.strftime("%Y-%m-%d") }}</td><td><span class="admin-order-status status-{{ order.status }}">{{ order_statuses.get(order.status, order.status) }}</span></td><td class="crm-money">{{ "{:,}".format(order.total_toman) }} تومان</td><td>{% if order.points_awarded %}ثبت شده{% elif order.status == "delivered" %}بررسی لازم{% else %}پس از تحویل{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="crm-empty">هنوز سفارشی برای این مشتری ثبت نشده است.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}
