@@ -1036,20 +1036,20 @@ def return_request_form():
             return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         if not reason or len(reason) < 3 or not item_details:
             flash("علت درخواست و نام کالا یا اقلام موردنظر را وارد کنید.", "error")
-            return render_template("return_request.html")
+            return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         order = Order.query.filter_by(order_number=order_number, phone=phone).first()
         if not order:
             flash("سفارشی با این کد و شماره تماس پیدا نشد.", "error")
-            return render_template("return_request.html")
+            return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         if order.status not in {"shipped", "delivered"}:
             flash("درخواست بررسی پس از ارسال سفارش امکان‌پذیر است.", "error")
-            return render_template("return_request.html")
+            return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         existing = ReturnRequest.query.filter_by(order_id=order.id).filter(
             ReturnRequest.status.notin_(["rejected", "completed"])
         ).first()
         if existing:
             flash("برای این سفارش یک درخواست فعال ثبت شده است. برای پیگیری با پشتیبانی تماس بگیرید.", "error")
-            return render_template("return_request.html")
+            return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         record = ReturnRequest(
             order_id=order.id, order_number=order.order_number, phone=order.phone,
             customer_name=order.customer_name, request_type=request_type,
