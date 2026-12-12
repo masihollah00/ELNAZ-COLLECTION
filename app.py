@@ -1077,8 +1077,19 @@ def admin_settings():
 @app.get("/admin/audit")
 @owner_required
 def admin_audit():
+    from datetime import timedelta
+    cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    failed_logins = AuditLog.query.filter(
+        AuditLog.action.in_(["login_failed", "login_unconfigured"]),
+        AuditLog.created_at >= cutoff
+    ).count()
+    successful_logins = AuditLog.query.filter(
+        AuditLog.action == "owner_login", AuditLog.created_at >= cutoff
+    ).count()
     logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(250).all()
-    return render_template("admin_audit.html", logs=logs)
+    return render_template("admin_audit.html", logs=logs,
+                           failed_logins=failed_logins,
+                           successful_logins=successful_logins)
 
 
 
