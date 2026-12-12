@@ -1135,6 +1135,27 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn("فعالیت مشکوک".encode(), response.data)
         self.assertIn(b">3<", response.data)
 
+    def test_customer_pages_load_unified_premium_styles(self):
+        for path in ("/customer", "/support", "/size-guide", "/pages/security"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertIn(b"elnaz-global-premium.css", response.data, path)
+
+    def test_admin_pages_load_private_premium_console_styles(self):
+        response = self.client.get("/admin/login")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"admin-fuchsia-premium.css", response.data)
+        self.assertIn(b"PRIVATE OWNER ACCESS", response.data)
+
+    def test_unified_premium_stylesheets_are_served(self):
+        for path, marker in (
+            ("/static/css/elnaz-global-premium.css", b"--el-pink:#f01891"),
+            ("/static/css/admin-fuchsia-premium.css", b"--adm-pink:#f01891"),
+        ):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertIn(marker, response.data, path)
+
 if __name__ == "__main__":
     unittest.main()
 
