@@ -44,6 +44,22 @@
       <button class="primary" type="submit">ثبت تغییر</button>
     </form>
   </footer>
+  <section class="shipment-editor">
+    <div class="shipment-editor-heading"><div><span class="order-card-label">DELIVERY & TRACKING</span><b>اطلاعات مرسوله</b></div>{% if o.tracking_code %}<span class="shipment-saved">کد رهگیری ثبت شده</span>{% else %}<span class="shipment-waiting">در انتظار ثبت اطلاعات</span>{% endif %}</div>
+    {% if o.shipping_provider or o.tracking_code %}
+    <div class="shipment-current"><span>{{ o.shipping_provider or "شرکت پستی ثبت نشده" }}</span><strong dir="ltr">{{ o.tracking_code or "—" }}</strong>{% if o.shipped_at %}<small>تاریخ ارسال: {{ o.shipped_at.strftime("%Y-%m-%d %H:%M") }}</small>{% endif %}{% if o.tracking_url %}<a href="{{ o.tracking_url }}" target="_blank" rel="noopener noreferrer">بازکردن صفحه رهگیری ↗</a>{% endif %}</div>
+    {% endif %}
+    {% if o.status in ["preparing", "shipped"] %}
+    <form method="post" action="{{ url_for('admin_order_shipment', order_id=o.id) }}" class="shipment-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>شرکت پستی / روش ارسال<input name="shipping_provider" maxlength="80" required value="{{ o.shipping_provider }}" placeholder="مثلاً پست، تیپاکس یا پیک"></label>
+      <label>کد رهگیری مرسوله<input name="tracking_code" maxlength="100" required value="{{ o.tracking_code }}" placeholder="کد رهگیری درج‌شده روی رسید"></label>
+      <label>لینک رهگیری (اختیاری)<input type="url" name="tracking_url" maxlength="500" value="{{ o.tracking_url }}" placeholder="https://..."></label>
+      <label>توضیح قابل‌نمایش به مشتری<input name="delivery_note" maxlength="500" value="{{ o.delivery_note }}" placeholder="مثلاً مرسوله تحویل شرکت پستی شد"></label>
+      <button class="primary" type="submit">{% if o.tracking_code %}به‌روزرسانی مرسوله{% else %}ثبت ارسال و کد رهگیری{% endif %}</button>
+    </form>
+    {% endif %}
+  </section>
 </article>
 {% else %}
 <div class="admin-orders-empty"><span>EC</span><b>سفارشی پیدا نشد</b><p>فیلترها را تغییر دهید یا بعداً دوباره بررسی کنید.</p><a href="{{url_for('admin_orders')}}">نمایش همه سفارش‌ها</a></div>
