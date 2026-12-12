@@ -152,3 +152,5 @@ Do not label the store production-ready until the current GitHub Actions run pas
 - Private owner-only operational diagnostics page reports database probe, session configuration, admin credentials presence, Uploadcare key presence, persistent rate-limit storage, and manual backup capabilities without exposing secret values.
 
 - Backup restoration validates every table and every row against the exact current column set; row replacement and PostgreSQL sequence synchronization run in one transaction so a failure rolls back the complete restore.
+
+- Bulk catalog CSV import supports up to 2,000 real products, Persian/English numeric input and Persian/English category labels, secure HTTPS image URLs, gallery URLs, sizes, colors, SKU-based updates, duplicate slug checks, and owner/CSRF/rate-limit protections. The repository includes a blank CSV header template; no sample inventory, images, prices, or stock are fabricated.
