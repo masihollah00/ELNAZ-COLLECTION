@@ -1,0 +1,23 @@
+{% extends "admin_base.html" %}
+{% block title %}پشتیبان‌گیری و بازیابی{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">BACKUP & RECOVERY</p><h1>مرکز پشتیبان‌گیری و بازیابی</h1><p class="muted">نسخه پشتیبان را در فضای امن و خارج از سرور نگهداری کنید.</p></div></div>
+<section class="admin-card backup-panel">
+  <h2>۱. دریافت نسخه پشتیبان</h2>
+  <p>یک خروجی کامل JSON از جدول‌های پایگاه داده تهیه می‌شود. این فایل شامل اطلاعات خصوصی سفارش‌ها و مشتریان است؛ آن را عمومی نکنید.</p>
+  <a class="button" href="{{ url_for('admin_database_backup') }}">دریافت نسخه پشتیبان کامل</a>
+</section>
+<section class="admin-card backup-panel">
+  <h2>۲. بازیابی نسخه پشتیبان</h2>
+  <div class="notice warning" role="alert">هشدار: بازیابی، داده‌های فعلی پایگاه داده را با محتوای فایل جایگزین می‌کند. قبل از ادامه، از وضعیت فعلی نیز نسخه پشتیبان بگیرید.</div>
+  <form method="post" action="{{ url_for('admin_backup_restore') }}" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label for="backup_file">فایل JSON نسخه پشتیبان</label>
+    <input id="backup_file" name="backup_file" type="file" accept=".json,application/json" required>
+    <label for="confirm_restore">برای تأیید، عبارت «بازیابی کامل پایگاه داده» را وارد کنید</label>
+    <input id="confirm_restore" name="confirm_restore" type="text" autocomplete="off" required maxlength="80">
+    <button type="submit" class="danger-button">بازیابی کامل پایگاه داده</button>
+  </form>
+  <p class="muted">فقط فایل کامل نسخه پشتیبان همین برنامه و همین ساختار پذیرفته می‌شود. عملیات در تراکنش انجام می‌شود؛ در صورت خطا، تغییرات پایگاه داده بازگردانده می‌شوند.</p>
+</section>
+{% endblock %}
