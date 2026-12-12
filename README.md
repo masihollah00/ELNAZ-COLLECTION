@@ -150,3 +150,5 @@ Do not label the store production-ready until the current GitHub Actions run pas
 - Owner-only full JSON backup restore page with explicit confirmation, schema/table/row validation, transaction rollback on failure, and PostgreSQL sequence synchronization.
 
 - Private owner-only operational diagnostics page reports database probe, session configuration, admin credentials presence, Uploadcare key presence, persistent rate-limit storage, and manual backup capabilities without exposing secret values.
+
+- Backup restoration validates every table and every row against the exact current column set; row replacement and PostgreSQL sequence synchronization run in one transaction so a failure rolls back the complete restore.
