@@ -44,6 +44,54 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
 
+
+    def test_catalog_price_availability_discount_and_sort_filters(self):
+        discounted = Product(
+            sku="SALE-001", slug="sale-product", title="محصول تخفیف‌دار",
+            category="women", description="توضیحات", price_toman=80000,
+            compare_at_toman=100000, stock_quantity=3, is_active=True
+        )
+        unavailable = Product(
+            sku="OUT-001", slug="out-product", title="محصول ناموجود",
+            category="women", description="توضیحات", price_toman=150000,
+            stock_quantity=0, is_active=True
+        )
+        db.session.add_all([discounted, unavailable])
+        db.session.commit()
+
+        price = self.client.get("/api/v1/products?min_price=70000&max_price=90000")
+        self.assertEqual([x["id"] for x in price.get_json()["items"]], [discounted.id])
+
+        in_stock = self.client.get("/api/v1/products?availability=in_stock")
+        self.assertEqual({x["id"] for x in in_stock.get_json()["items"]}, {self.product.id, discounted.id})
+
+        out_stock = self.client.get("/api/v1/products?availability=out_of_stock")
+        self.assertEqual([x["id"] for x in out_stock.get_json()["items"]], [unavailable.id])
+
+        sale = self.client.get("/api/v1/products?discount_only=1")
+        self.assertEqual([x["id"] for x in sale.get_json()["items"]], [discounted.id])
+
+        alphabetical = self.client.get("/api/v1/products?sort=name_asc")
+        titles = [x["title"] for x in alphabetical.get_json()["items"]]
+        self.assertEqual(titles, sorted(titles))
+
+    def test_catalog_search_prioritizes_title_matches(self):
+        sku_match = Product(
+            sku="MATCH-001", slug="sku-match", title="پیراهن ساده",
+            category="women", description="ویژه", price_toman=100000,
+            stock_quantity=1, is_active=True
+        )
+        title_match = Product(
+            sku="OTHER-001", slug="title-match", title="پیراهن مجلسی",
+            category="women", description="پیراهن", price_toman=110000,
+            stock_quantity=1, is_active=True
+        )
+        db.session.add_all([sku_match, title_match])
+        db.session.commit()
+        response = self.client.get("/api/v1/products?q=پیراهن")
+        items = response.get_json()["items"]
+        self.assertEqual(items[0]["id"], title_match.id)
+
     def test_product_detail_returns_variants(self):
         response = self.client.get(f"/api/v1/products/{self.product.id}")
         self.assertEqual(response.status_code, 200)
