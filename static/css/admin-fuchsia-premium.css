@@ -29,3 +29,13 @@ body.admin-body,body:has(.admin-shell){background:radial-gradient(ellipse at 90%
 .login-card{background:linear-gradient(145deg,#21131d,#100d10);border:1px solid #6b3153;border-radius:22px;box-shadow:0 24px 80px #0009;color:var(--adm-ink)}
 .login-card h1{color:#fff4fa}.login-card .muted{color:var(--adm-muted)}
 .login-card label{color:#f2d9e6}
+
+.system-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.system-summary-grid article{padding:20px;display:grid;gap:8px}
+.system-summary-grid span{color:var(--adm-muted);font-size:.86rem}
+.system-summary-grid strong{font-size:1.35rem;color:#ff9ccc}
+.system-check-list{padding:22px}
+.system-check-list .config-service-row{padding:18px 0;border-bottom:1px solid var(--adm-line)}
+.system-check-list .config-service-row:last-child{border-bottom:0}
+.system-check-list .config-service-row p{margin:10px 0 0;color:var(--adm-muted);line-height:1.9}
+@media(max-width:680px){.system-summary-grid{grid-template-columns:1fr}}
