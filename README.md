@@ -71,3 +71,28 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 - Before public launch, configure persistent rate-limit storage, managed database backups, deployment monitoring, owner-approved delivery/returns wording, a security review, and verified product content.
 - Database migrations are versioned in `migrations/`; create future revisions with `flask --app app db migrate -m "describe change"` and apply with `flask --app app db upgrade`.
 - No fake inventory is seeded. Add only real, approved products.
+
+## Experience refinement pack
+The shared `static/css/experience-refinement.css` layer provides a 20-point storefront and owner-console polish pass:
+1. Consistent keyboard focus indicators.
+2. Clear text selection styling.
+3. Safer touch interaction feedback.
+4. Device safe-area spacing for sticky headers and footers.
+5. More balanced responsive hero typography.
+6. Refined hero artwork framing.
+7. Interactive category-card feedback.
+8. Responsive category-grid sizing.
+9. Better trust-strip wrapping.
+10. Subtle editorial-card hover feedback.
+11. Anchor offsets for sticky catalog controls.
+12. Larger, touch-friendly catalog filter fields.
+13. More readable active-filter summaries.
+14. Gentle product-image hover treatment.
+15. Safe-area and contained scrolling for the cart drawer.
+16. Viewport-constrained dialogs on mobile.
+17. Improved product-gallery and purchase-panel behavior.
+18. More resilient customer dashboard cards and order timelines.
+19. Scroll-contained support conversations and readable request forms.
+20. Responsive return steps, admin tables, reduced-motion support and print layouts.
+
+The stylesheet is shared by the home, product, customer, support, returns, information, size-guide and admin shells. It does not activate SMS, payment processing, or external shipping integrations.
