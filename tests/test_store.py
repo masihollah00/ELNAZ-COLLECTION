@@ -58,6 +58,9 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn("امنیت و حفاظت سامانه", page)
         self.assertIn("کدنویسی شده توسط مسیح هکرینگ", page)
         self.assertIn("بدون مجوز", page)
+        self.assertIn("مرکز امنیت و سپر حفاظتی", page)
+        self.assertIn("دفاع چندلایه در برابر حملات", page)
+        self.assertIn("مسیح هکرینگ", page)
 
     def test_admin_login_post_requires_csrf_token(self):
         response = self.client.post("/admin/login", data={
