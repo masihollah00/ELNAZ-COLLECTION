@@ -23,6 +23,15 @@
       "itemCondition":"https://schema.org/NewCondition"
     }
   } %}
+  {% set breadcrumb_schema = {
+    "@context":"https://schema.org",
+    "@type":"BreadcrumbList",
+    "itemListElement":[
+      {"@type":"ListItem","position":1,"name":"خانه","item":request.url_root},
+      {"@type":"ListItem","position":2,"name":"مجموعه","item":request.url_root.rstrip("/") ~ "/#shop"},
+      {"@type":"ListItem","position":3,"name":product.title,"item":canonical_url}
+    ]
+  } %}
   {% if review_count > 0 %}
     {% set _ = product_schema.update({"aggregateRating":{"@type":"AggregateRating","ratingValue":average_rating,"reviewCount":review_count}}) %}
   {% endif %}
@@ -44,6 +53,7 @@
   <title>{{ product.title }} | ELNAZ COLLECTION</title>
   <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
   <script type="application/ld+json">{{ product_schema|tojson }}</script>
+  <script type="application/ld+json">{{ breadcrumb_schema|tojson }}</script>
 </head>
 <body class="product-page">
   <div class="announcement product-announcement"><span>ELNAZ COLLECTION</span> · انتخابی برای سلیقه‌ای که جزئیات را می‌بیند</div>
@@ -71,7 +81,7 @@
       <p class="eyebrow product-category-label">{{ {'women':'WOMEN','men':'MEN','kids':'UNDERWEAR','underwear':'UNDERWEAR','hair_accessories':'HAIR ACCESSORIES','accessories':'ACCESSORIES'}.get(product.category,'ELNAZ EDIT') }}</p>
       <h1>{{ product.title }}</h1>
       <div class="product-page-meta">
-        <p class="product-page-sku">کد محصول: <span>{{ product.sku }}</span></p>
+        <div class="product-sku-tools"><p class="product-page-sku">کد محصول: <span id="productSkuValue">{{ product.sku }}</span></p><button type="button" id="copyProductSku" class="micro-action">کپی کد</button></div>
         <a class="product-rating-link" href="#reviews" aria-label="مشاهده نظرات خریداران">
           <span class="rating-stars" aria-hidden="true">{% for n in range(1,6) %}{{ '★' if n <= average_rating|round(0,'common')|int else '☆' }}{% endfor %}</span>
           <strong>{{ '%.1f'|format(average_rating) }}</strong>
@@ -80,7 +90,7 @@
       </div>
       <div class="product-page-price-wrap">
         <strong class="product-page-price">{% if product.compare_at_toman and product.compare_at_toman > product.price_toman %}<del>{{ "{:,}".format(product.compare_at_toman) }} تومان</del>{% endif %}{{ "{:,}".format(product.price_toman) }} <small>تومان</small></strong>
-        {% if product.compare_at_toman and product.compare_at_toman > product.price_toman %}<span class="product-saving">٪{{ (((product.compare_at_toman - product.price_toman) / product.compare_at_toman) * 100)|round|int }} تخفیف</span>{% endif %}
+        {% if product.compare_at_toman and product.compare_at_toman > product.price_toman %}<span class="product-saving">٪{{ (((product.compare_at_toman - product.price_toman) / product.compare_at_toman) * 100)|round|int }} تخفیف<br><small>صرفه‌جویی {{ "{:,}".format(product.compare_at_toman - product.price_toman) }} تومان</small></span>{% endif %}
       </div>
       <p class="detail-stock {% if product.stock_quantity <= 0 %}out-of-stock{% endif %}"><span class="stock-dot"></span>{{ "موجود در انبار · " ~ product.stock_quantity ~ " عدد" if product.stock_quantity > 0 else "در حال حاضر ناموجود" }}</p>
       <div class="product-page-description"><span class="description-label">درباره محصول</span>{{ product.description or "جزئیات این محصول به‌زودی تکمیل می‌شود." }}</div>
@@ -88,11 +98,21 @@
       <form id="productPageAdd" class="product-buy-form">
         {% if sizes %}<label class="variant-field">سایز موردنظر<select name="size" required><option value="">انتخاب سایز</option>{% for size in sizes %}<option value="{{ size }}">{{ size }}</option>{% endfor %}</select></label>{% endif %}
         {% if colors %}<label class="variant-field">رنگ موردنظر<select name="color" required><option value="">انتخاب رنگ</option>{% for color in colors %}<option value="{{ color }}">{{ color }}</option>{% endfor %}</select></label>{% endif %}
-        <button class="solid-button product-add-button" type="submit">افزودن به سبد خرید <span aria-hidden="true">←</span></button>
+        <label class="product-quantity-field">تعداد خرید <span class="product-quantity-control"><button type="button" id="productQtyMinus" aria-label="کم کردن تعداد">−</button><input id="productQuantity" name="quantity" type="number" min="1" max="{{ product.stock_quantity }}" value="1" inputmode="numeric"><button type="button" id="productQtyPlus" aria-label="افزایش تعداد">+</button></span></label>
+        <p class="product-live-total">مبلغ این انتخاب: <strong id="productLiveTotal">{{ "{:,}".format(product.price_toman) }} تومان</strong></p>
+        <div class="product-action-row"><button class="solid-button product-add-button" type="submit">افزودن به سبد خرید <span aria-hidden="true">←</span></button><button type="button" id="productFavoriteToggle" class="product-secondary-action" aria-pressed="false">♡ ذخیره</button></div>
         <p id="productPageMessage" class="detail-error" role="status" aria-live="polite"></p>
       </form>
-      {% else %}<div class="product-unavailable">این محصول فعلاً قابل سفارش نیست.</div>{% endif %}
+      {% else %}<div class="product-unavailable">این محصول فعلاً قابل سفارش نیست.</div><button type="button" id="productFavoriteToggle" class="product-secondary-action" aria-pressed="false">♡ ذخیره برای بعد</button>{% endif %}
+      <button type="button" id="shareProduct" class="product-share-action">اشتراک‌گذاری محصول ↗</button>
       <a class="size-guide-link" href="/size-guide"><span class="size-guide-icon">尺</span><span><b>برای انتخاب دقیق‌تر</b><small>راهنمای سایز و اندازه‌گیری</small></span><strong>←</strong></a>
+      <div class="product-detail-facts">
+        <div><span>دسته‌بندی</span><strong>{{ {'women':'زنانه','men':'مردانه','kids':'لباس زیر','underwear':'لباس زیر','hair_accessories':'اکسسوری مو'}.get(product.category,'مجموعه') }}</strong></div>
+        <div><span>کد کالا</span><strong>{{ product.sku }}</strong></div>
+        {% if sizes %}<div><span>سایزبندی</span><strong>{{ sizes|join('، ') }}</strong></div>{% endif %}
+        {% if colors %}<div><span>رنگ‌بندی</span><strong>{{ colors|join('، ') }}</strong></div>{% endif %}
+      </div>
+      <div class="product-policy-links"><a href="/pages/shipping">شرایط ارسال و تحویل</a><a href="/pages/returns">شرایط تعویض و مرجوعی</a></div>
       <div class="product-assurances">
         <div><span>۰۱</span><p><b>اطلاعات روشن</b><small>مشخصات و قیمت شفاف محصول</small></p></div>
         <div><span>۰۲</span><p><b>پشتیبانی خرید</b><small>پاسخ‌گویی به پرسش‌های شما</small></p></div>
@@ -165,14 +185,52 @@
       [main,lightboxImage,...thumbs.map(x=>x.querySelector("img"))].filter(Boolean).forEach(img=>img.addEventListener("error",()=>{img.style.visibility="hidden";img.closest(".product-image-stage,.product-image-zoom,.product-lightbox")?.classList.add("image-unavailable");}));
       show(0);
     })();
+    const productId={{ product.id }},productPrice={{ product.price_toman }},productStock={{ product.stock_quantity }};
+    const quantityInput=document.getElementById("productQuantity");
+    const totalLabel=document.getElementById("productLiveTotal");
+    const formatMoney=value=>Number(value).toLocaleString("fa-IR")+" تومان";
+    function updateProductQuantity(){
+      if(!quantityInput)return;
+      const qty=Math.max(1,Math.min(productStock,Number.parseInt(quantityInput.value,10)||1));
+      quantityInput.value=String(qty);
+      if(totalLabel)totalLabel.textContent=formatMoney(productPrice*qty);
+    }
+    document.getElementById("productQtyMinus")?.addEventListener("click",()=>{quantityInput.value=String((Number(quantityInput.value)||1)-1);updateProductQuantity()});
+    document.getElementById("productQtyPlus")?.addEventListener("click",()=>{quantityInput.value=String((Number(quantityInput.value)||1)+1);updateProductQuantity()});
+    quantityInput?.addEventListener("change",updateProductQuantity);
+    const favoriteButton=document.getElementById("productFavoriteToggle");
+    function refreshProductFavorite(){
+      if(!favoriteButton)return;
+      let ids=[];try{ids=JSON.parse(localStorage.getItem("elnaz-favorites")||"[]")}catch{}
+      const saved=Array.isArray(ids)&&ids.map(Number).includes(productId);
+      favoriteButton.setAttribute("aria-pressed",String(saved));favoriteButton.textContent=saved?"♥ ذخیره‌شده":"♡ ذخیره";
+    }
+    favoriteButton?.addEventListener("click",()=>{
+      let ids=[];try{ids=JSON.parse(localStorage.getItem("elnaz-favorites")||"[]")}catch{}
+      if(!Array.isArray(ids))ids=[];
+      ids=ids.map(Number).filter(Number.isInteger);
+      const index=ids.indexOf(productId);if(index>=0)ids.splice(index,1);else ids.push(productId);
+      try{localStorage.setItem("elnaz-favorites",JSON.stringify([...new Set(ids)]));refreshProductFavorite()}catch{document.getElementById("productPageMessage")?.replaceChildren(document.createTextNode("ذخیره‌سازی در این مرورگر در دسترس نیست."))}
+    });
+    refreshProductFavorite();
+    document.getElementById("copyProductSku")?.addEventListener("click",async()=>{
+      const sku=document.getElementById("productSkuValue")?.textContent?.trim()||"";
+      try{await navigator.clipboard.writeText(sku);document.getElementById("copyProductSku").textContent="کپی شد ✓"}
+      catch{document.getElementById("copyProductSku").textContent=sku;document.getElementById("copyProductSku").title="کد را انتخاب و کپی کنید"}
+    });
+    document.getElementById("shareProduct")?.addEventListener("click",async()=>{
+      const shareData={title:document.title,text:{{ product.title|tojson }},url:location.href};
+      try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);document.getElementById("shareProduct").textContent="لینک کپی شد ✓"}else document.getElementById("shareProduct").textContent=location.href}
+      catch(error){if(error.name!=="AbortError")document.getElementById("shareProduct").textContent="اشتراک‌گذاری در دسترس نیست"}
+    });
     const form=document.getElementById("productPageAdd");
     if(form)form.addEventListener("submit",event=>{
       event.preventDefault();
-      const values=new FormData(form);
-      const item={product_id:{{ product.id }},title:{{ product.title|tojson }},price_toman:{{ product.price_toman }},quantity:1,size:values.get("size")||"",color:values.get("color")||""};
+      const values=new FormData(form),quantity=Math.max(1,Math.min(productStock,Number.parseInt(values.get("quantity"),10)||1));
+      const item={product_id:productId,title:{{ product.title|tojson }},price_toman:productPrice,quantity,size:values.get("size")||"",color:values.get("color")||""};
       let cart=[];try{const old=JSON.parse(localStorage.getItem("elnaz-cart")||"[]");if(Array.isArray(old))cart=old}catch{}
       const existing=cart.find(row=>row.product_id===item.product_id&&row.size===item.size&&row.color===item.color);
-      if(existing){if(existing.quantity>=Math.min(20,{{ product.stock_quantity }})){document.getElementById("productPageMessage").textContent="تعداد درخواستی از موجودی فعلی بیشتر است.";return}existing.quantity++}
+      if(existing){if(existing.quantity+quantity>Math.min(20,productStock)){document.getElementById("productPageMessage").textContent="تعداد درخواستی از موجودی فعلی بیشتر است.";return}existing.quantity+=quantity}
       else cart.push(item);
       try{localStorage.setItem("elnaz-cart",JSON.stringify(cart));location.href="/?cart=1"}catch{document.getElementById("productPageMessage").textContent="مرورگر اجازه ذخیره سبد خرید را نمی‌دهد."}
     });
