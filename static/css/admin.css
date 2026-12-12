@@ -325,3 +325,20 @@ a.admin-stat-card:hover{transform:translateY(-3px);border-color:#c79b87}
 .return-disclaimer{margin-top:15px;padding:14px;background:#f8f5f1;color:#75675e;font-size:9px;line-height:2.1}
 @media(max-width:850px){.returns-count-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.returns-update-form{grid-template-columns:1fr 1fr}.returns-update-form button{grid-column:1/-1}}
 @media(max-width:620px){.returns-admin-head{align-items:flex-start;flex-direction:column;gap:12px}.returns-count-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.returns-count-grid>a{padding:11px}.returns-count-grid strong{font-size:19px}.returns-filter{align-items:flex-start;flex-direction:column}.returns-admin-card>header{padding:14px}.returns-customer-grid{padding:14px;gap:10px}.returns-item-details,.returns-admin-note{margin:0 14px 12px}.returns-admin-card>footer{padding:13px}.returns-update-form{grid-template-columns:1fr}.returns-update-form button{grid-column:auto;width:100%}.return-public-main{margin:35px auto}.return-public-form{grid-template-columns:1fr;padding:16px 13px}.return-public-form .return-wide,.return-public-form button{grid-column:auto}}
+
+
+/* ELNAZ ADMIN — shipment dispatch and tracking */
+.shipment-editor{padding:15px 18px 18px;border-top:1px solid var(--line);background:#fcfaf8}
+.shipment-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.shipment-editor-heading>div{display:grid;gap:5px}.shipment-editor-heading>div b{font-size:11px}
+.shipment-saved,.shipment-waiting{padding:6px 9px;font-size:8px;background:#edf4ed;color:#55785a;white-space:nowrap}
+.shipment-waiting{background:#f6f0e7;color:#92703c}
+.shipment-current{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;background:#f4f0eb;font-size:9px}
+.shipment-current strong{font-family:Georgia;color:#8f5753}.shipment-current small{color:var(--muted)}
+.shipment-current a{color:#8f5753;border-bottom:1px solid #d8c3bd;padding-bottom:2px}
+.shipment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.shipment-form label{display:grid;gap:6px;font-size:9px;color:var(--muted)}
+.shipment-form input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);background:#fff;font:10px Tahoma}
+.shipment-form input:focus{outline:0;border-color:#b9857d;box-shadow:0 0 0 3px #b9857d18}
+.shipment-form button{grid-column:1/-1;justify-self:start;padding:11px 17px;font-size:10px}
+@media(max-width:620px){.shipment-editor{padding:13px 12px}.shipment-form{grid-template-columns:1fr}.shipment-form button{grid-column:auto;width:100%}.shipment-current{align-items:flex-start;flex-direction:column;gap:7px}}
