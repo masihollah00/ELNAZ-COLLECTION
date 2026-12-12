@@ -263,7 +263,6 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(len(notifications), 1)
         self.assertIn("در حال بررسی", notifications[0]["message"])
         self.assertNotIn("یادداشت داخلی", notifications[0]["message"])
-        self.assertNotIn("در حال بررسی", notifications[0]["message"] if "یادداشت داخلی" in notifications[0]["message"] else "")
 
 
 
