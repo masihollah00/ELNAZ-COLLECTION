@@ -31,13 +31,14 @@
       {% if images %}
       <div class="product-image-stage">
         <span class="gallery-counter" id="galleryCounter">۱ / {{ images|length }}</span>
-        <img id="productPageMainImage" class="product-page-main-image" src="{{ images[0] }}" alt="{{ product.title }}" fetchpriority="high">
+        <button type="button" class="product-image-zoom" id="openProductLightbox" aria-label="بزرگ‌نمایی تصویر محصول"><img id="productPageMainImage" class="product-page-main-image" src="{{ images[0] }}" alt="{{ product.title }}" fetchpriority="high"><span class="zoom-hint" aria-hidden="true">بزرگ‌نمایی تصویر ↗</span></button>
       </div>
       {% if images|length > 1 %}
       <div class="product-page-thumbs" aria-label="تصاویر دیگر محصول">{% for image in images %}<button type="button" data-image="{{ image }}" data-index="{{ loop.index0 }}" aria-label="نمایش تصویر {{ loop.index }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" class="{% if loop.first %}active{% endif %}"><img loading="lazy" src="{{ image }}" alt="نمای نزدیک {{ product.title }}"></button>{% endfor %}</div>
       {% endif %}
       {% else %}<div class="product-page-placeholder"><span>ELNAZ</span><small>COLLECTION</small></div>{% endif %}
       <p class="gallery-caption"><span>ELNAZ COLLECTION</span><span>PRODUCT DETAILS</span></p>
+      {% if images %}<dialog class="product-lightbox" id="productLightbox" aria-label="نمایش بزرگ تصاویر محصول"><button type="button" class="lightbox-close" id="closeProductLightbox" aria-label="بستن">×</button><button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="تصویر قبلی">‹</button><img id="lightboxImage" src="{{ images[0] }}" alt="{{ product.title }}"><button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="تصویر بعدی">›</button><p id="lightboxCounter">۱ / {{ images|length }}</p></dialog>{% endif %}
     </div>
     <section class="product-page-info">
       <p class="eyebrow product-category-label">{{ {'women':'WOMEN','men':'MEN','kids':'UNDERWEAR','underwear':'UNDERWEAR','hair_accessories':'HAIR ACCESSORIES','accessories':'ACCESSORIES'}.get(product.category,'ELNAZ EDIT') }}</p>
@@ -88,17 +89,39 @@
 
   <footer class="info-footer">© {{ current_year if current_year is defined else 2026 }} ELNAZ COLLECTION · با احترام به انتخاب شما</footer>
   <script>
-    document.querySelectorAll("[data-image]").forEach(button=>button.addEventListener("click",()=>{
+    (() => {
       const main=document.getElementById("productPageMainImage");
-      if(main)main.src=button.dataset.image;
-      document.querySelectorAll("[data-image]").forEach(item=>{
-        const active=item===button;
-        item.classList.toggle("active",active);
-        item.setAttribute("aria-pressed",String(active));
-      });
+      const thumbs=[...document.querySelectorAll("[data-image]")];
+      const dialog=document.getElementById("productLightbox");
+      const lightboxImage=document.getElementById("lightboxImage");
       const counter=document.getElementById("galleryCounter");
-      if(counter)counter.textContent=(Number(button.dataset.index)+1).toLocaleString("fa-IR")+" / "+document.querySelectorAll("[data-image]").length.toLocaleString("fa-IR");
-    }));
+      const lightboxCounter=document.getElementById("lightboxCounter");
+      const images=thumbs.length?thumbs.map(x=>x.dataset.image):main?[main.src]:[];
+      let activeIndex=0;
+      const fa=n=>Number(n).toLocaleString("fa-IR");
+      function show(index){
+        if(!images.length)return;
+        activeIndex=(index+images.length)%images.length;
+        if(main)main.src=images[activeIndex];
+        if(lightboxImage)lightboxImage.src=images[activeIndex];
+        if(counter)counter.textContent=fa(activeIndex+1)+" / "+fa(images.length);
+        if(lightboxCounter)lightboxCounter.textContent=fa(activeiveIndex()+1)+" / "+fa(images.length);
+        thumbs.forEach((button,i)=>{const active=i===activeIndex;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
+      }
+      function activeiveIndex(){return activeIndex;}
+      thumbs.forEach((button,i)=>button.addEventListener("click",()=>show(i)));
+      document.getElementById("openProductLightbox")?.addEventListener("click",()=>{show(activeIndex);dialog?.showModal();});
+      document.getElementById("closeProductLightbox")?.addEventListener("click",()=>dialog?.close());
+      document.getElementById("lightboxPrev")?.addEventListener("click",()=>show(activeIndex-1));
+      document.getElementById("lightboxNext")?.addEventListener("click",()=>show(activeIndex+1));
+      dialog?.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+      document.addEventListener("keydown",event=>{if(!dialog?.open)return;if(event.key==="ArrowLeft")show(activeIndex+1);if(event.key==="ArrowRight")show(activeIndex-1);});
+      let touchStart=0;
+      dialog?.addEventListener("touchstart",event=>{touchStart=event.changedTouches[0].clientX;},{passive:true});
+      dialog?.addEventListener("touchend",event=>{const delta=event.changedTouches[0].clientX-touchStart;if(Math.abs(delta)>45)show(activeIndex+(delta<0?1:-1));},{passive:true});
+      [main,lightboxImage,...thumbs.map(x=>x.querySelector("img"))].filter(Boolean).forEach(img=>img.addEventListener("error",()=>{img.style.visibility="hidden";img.closest(".product-image-stage,.product-image-zoom,.product-lightbox")?.classList.add("image-unavailable");}));
+      show(0);
+    })();
     const form=document.getElementById("productPageAdd");
     if(form)form.addEventListener("submit",event=>{
       event.preventDefault();
