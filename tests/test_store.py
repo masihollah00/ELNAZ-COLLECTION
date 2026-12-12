@@ -208,7 +208,7 @@ class StoreApiTests(unittest.TestCase):
             "order_number": order.order_number, "phone": order.phone
         })
         self.assertEqual(tracked.status_code, 200)
-        self.assertEqual(tracked.get_json()["notifications"][0]["event_type"], "after_sales")
+        self.assertEqual(tracked.get_json()["notifications"][0]["type"], "after_sales")
 
     def test_return_request_admin_workflow_enforces_transitions(self):
         order = Order(
