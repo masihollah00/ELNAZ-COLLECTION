@@ -933,6 +933,29 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(data["loyalty"]["points"], 35)
 
 
+    def test_luxury_homepage_redesign_uses_editorial_hero_and_real_catalog_products(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        for marker in (
+            'hero-luxury', 'homeHeroTitle', 'heroFeatureProducts',
+            'heroVisualFallback', 'collection-manifesto',
+            'homepage-luxury-50.css', 'id="category-edit"',
+        ):
+            self.assertIn(marker, page)
+        self.assertNotIn('activation-section', page)
+        self.assertNotIn('style-editorial-section', page)
+        css = self.client.get("/static/css/homepage-luxury-50.css")
+        self.assertEqual(css.status_code, 200)
+        styles = css.get_data(as_text=True)
+        self.assertIn("/* 50", styles)
+        self.assertIn("prefers-reduced-motion", styles)
+        script = self.client.get("/static/js/store.js").get_data(as_text=True)
+        self.assertIn("function renderHeroHighlights()", script)
+        self.assertIn('data-hero-product', script)
+        self.assertIn('openProduct(Number(button.dataset.heroProduct))', script)
+
+
     def test_homepage_category_discovery_section(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
