@@ -956,6 +956,27 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn('openProduct(Number(button.dataset.heroProduct))', script)
 
 
+    def test_database_backup_is_owner_only_complete_json_and_not_cached(self):
+        denied = self.client.get("/admin/backup")
+        self.assertEqual(denied.status_code, 302)
+        with self.client.session_transaction() as owner_session:
+            owner_session["owner_authenticated"] = True
+        response = self.client.get("/admin/backup")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("application/json", response.content_type)
+        self.assertIn("no-store", response.headers.get("Cache-Control", ""))
+        self.assertIn("attachment;", response.headers.get("Content-Disposition", ""))
+        backup = response.get_json()
+        self.assertEqual(backup["format"], "elnaz-collection-database-backup")
+        self.assertEqual(backup["format_version"], 1)
+        self.assertIn("product", backup["tables"])
+        self.assertEqual(backup["table_counts"]["product"], 1)
+        self.assertEqual(backup["tables"]["product"][0]["sku"], "TEST-001")
+        settings = self.client.get("/admin/settings")
+        self.assertEqual(settings.status_code, 200)
+        self.assertIn("admin/backup", settings.get_data(as_text=True))
+
+
     def test_homepage_category_discovery_section(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
