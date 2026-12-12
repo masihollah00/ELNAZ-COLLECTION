@@ -700,5 +700,22 @@ class StoreApiTests(unittest.TestCase):
         self.assertNotIn(b"related-hidden", response.data)
         self.assertNotIn(b"test-product\"", response.data.split(b"related-products", 1)[-1])
 
+
+    def test_product_page_has_canonical_social_and_structured_seo(self):
+        response = self.client.get("/product/test-product?utm_source=campaign")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'<link rel="canonical" href="http://localhost/product/test-product">', response.data)
+        self.assertIn(b'property="og:url"', response.data)
+        self.assertIn(b'name="twitter:card"', response.data)
+        self.assertIn(b'"@type": "Product"', response.data)
+        self.assertIn(b'"priceCurrency": "IRR"', response.data)
+        self.assertIn(b'"availability": "https://schema.org/InStock"', response.data)
+
+    def test_sitemap_includes_active_product_and_lastmod(self):
+        response = self.client.get("/sitemap.xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"/product/test-product", response.data)
+        self.assertIn(b"<lastmod>", response.data)
+
 if __name__ == "__main__":
     unittest.main()
