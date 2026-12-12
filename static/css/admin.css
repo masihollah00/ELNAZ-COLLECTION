@@ -169,3 +169,28 @@ a.admin-stat-card:hover{transform:translateY(-3px);border-color:#c79b87}
  .order-status-update label{min-width:0}
  .order-status-update .primary{width:100%}
 }
+
+/* ELNAZ ADMIN — promotion studio */
+.admin-coupons-head{align-items:flex-end}.coupon-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:18px}
+.coupon-overview article{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;background:#fff;border:1px solid var(--line)}
+.coupon-overview span{font-size:10px;color:var(--muted)}.coupon-overview b{font:23px Georgia;color:#8f5753}
+.coupon-editor{padding:25px}.coupon-editor .admin-panel-heading{margin-bottom:20px}.coupon-editor .admin-panel-heading h2{margin:5px 0}
+.coupon-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.coupon-form>label{display:grid;gap:7px;align-content:start;font-size:10px;color:#71665f}
+.coupon-form input,.coupon-form select{width:100%;min-width:0;padding:12px;border:1px solid #e3d9d2;background:#fdfcfb;border-radius:0;color:var(--ink);font:11px Tahoma}
+.coupon-form input:focus,.coupon-form select:focus{outline:0;border-color:var(--rose);box-shadow:0 0 0 3px #b9857d18}
+.coupon-form .coupon-active-check{display:flex;align-items:center;gap:9px;padding:12px;background:#f8f5f1}.coupon-form .coupon-active-check input{width:auto;accent-color:#8f5753}
+.coupon-save-button{align-self:end;min-height:40px}.coupon-form-note{margin:15px 0 0;color:var(--muted);font-size:9px;line-height:1.9}
+.coupon-cancel-edit{font-size:10px;color:#98645d;white-space:nowrap}.coupon-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.coupon-card{min-width:0;padding:19px;background:#fff;border:1px solid var(--line)}.coupon-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.coupon-card>header>div{display:grid;gap:5px}.coupon-card-label{font-size:8px;letter-spacing:1.5px;color:#a38b7e}
+.coupon-code{font:17px Georgia;letter-spacing:1px;color:#8f5753;direction:ltr}.coupon-state{padding:6px 9px;font-size:9px}
+.coupon-state-on{background:#edf4ed;color:#55785a}.coupon-state-off{background:#f2efeb;color:#827a73}
+.coupon-value{margin:18px 0;padding:14px;background:#f8f5f1;font:25px Georgia;color:#302523}
+.coupon-value small{margin-right:8px;font:10px Tahoma;color:var(--muted)}.coupon-meta{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #f1ece8;font-size:9px}
+.coupon-meta span{color:var(--muted)}.coupon-meta b{text-align:left;font-weight:500;overflow-wrap:anywhere}
+.coupon-card>footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:15px}.coupon-card>footer form{margin:0}
+.coupon-edit-link,.coupon-disable-button,.coupon-enable-button{display:inline-block;padding:9px 12px;border:0;font:9px Tahoma;cursor:pointer}
+.coupon-edit-link{background:#f2e9e4;color:#8f5753}.coupon-disable-button{background:#f8ecea;color:#9b5b54}.coupon-enable-button{background:#edf4ed;color:#55785a}
+@media(max-width:900px){.coupon-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.admin-coupons-head{align-items:flex-start;flex-direction:column;gap:12px}.coupon-overview{gap:6px}.coupon-overview article{align-items:flex-start;flex-direction:column;gap:8px;padding:11px}.coupon-overview span{font-size:9px}.coupon-overview b{font-size:19px}.coupon-editor{padding:17px 13px}.coupon-form{grid-template-columns:1fr}.coupon-list{grid-template-columns:1fr}.coupon-card{padding:15px}}
