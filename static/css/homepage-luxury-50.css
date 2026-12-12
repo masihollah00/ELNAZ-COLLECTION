@@ -1,0 +1,234 @@
+/* ELNAZ COLLECTION — 50-point homepage art direction / premium editorial system */
+/* 01 — page-wide visual rhythm */
+body{background:#f8f5f1;color:#211b1a}
+/* 02 — quiet premium announcement */
+.announcement{height:34px;background:#1f1918;color:#f8eee8;letter-spacing:1.8px;font-size:9px}
+/* 03 — persistent navigation */
+.site-header{position:sticky;top:0;z-index:30;height:78px;background:#fbf9f6ed;backdrop-filter:blur(18px);border-bottom:1px solid #e8dfd8}
+/* 04 — editorial navigation spacing */
+.main-nav{gap:clamp(10px,1.55vw,25px)}
+.main-nav a{font-size:11px;white-space:nowrap}
+/* 05 — brand lockup */
+.wordmark-main{font-size:32px;letter-spacing:6.5px}
+.wordmark-sub{font-size:8px;letter-spacing:5.8px}
+/* 06 — quieter action icons */
+.header-actions{gap:clamp(5px,1vw,15px)}
+.header-actions .icon-button{width:39px;height:39px;border:1px solid transparent;border-radius:50%;font-size:21px}
+.header-actions .icon-button:hover{border-color:#d8c6bb;background:#f5eee8}
+/* 07 — cinematic hero canvas */
+.hero-luxury{min-height:clamp(650px,52vw,790px);padding:clamp(58px,7vw,104px) clamp(6%,9vw,12%) 90px;background:radial-gradient(ellipse at 9% 85%,#d9c2b51c 0,transparent 42%),linear-gradient(115deg,#eee7e0 0%,#f4efea 48%,#e8ddd5 100%);grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:clamp(28px,5vw,78px);isolation:isolate}
+/* 08 — ambient hero geometry */
+.hero-luxury:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#a88a7b12 50%,transparent 50.2%),repeating-linear-gradient(0deg,transparent 0 79px,#8d716414 80px);mask-image:linear-gradient(90deg,transparent,#000 65%);z-index:-1;pointer-events:none}
+/* 09 — large editorial copy */
+.hero-luxury .hero-copy{max-width:590px;position:relative;z-index:2}
+/* 10 — edition micro-label */
+.hero-edition{font:9px 'DM Sans',sans-serif;letter-spacing:2.4px;color:#8e6c61;margin:0 0 36px;display:flex;align-items:center;gap:10px}
+.hero-edition span{color:#bd8d7e}
+/* 11 — eyebrow hierarchy */
+.hero-luxury .eyebrow{font-size:10px;letter-spacing:3.1px;color:#98645d;margin-bottom:19px}
+/* 12 — statement typography */
+.hero-luxury h1{font-size:clamp(48px,6.1vw,86px);line-height:1.32;letter-spacing:-2.8px;font-weight:500;color:#211b1a;text-wrap:balance}
+.hero-luxury h1 em{font-family:Georgia,serif;font-size:.88em;font-weight:400;color:#915b56;font-style:italic}
+/* 13 — readable lead paragraph */
+.hero-luxury .hero-description{max-width:460px;margin:25px 0 30px;font-size:13px;line-height:2.5;color:#6d605b}
+/* 14 — clear action group */
+.hero-actions{display:flex;align-items:center;gap:23px;flex-wrap:wrap}
+/* 15 — premium primary action */
+.hero-luxury .primary-link{min-width:205px;min-height:54px;padding:15px 20px;background:#211b1a;justify-content:space-between;gap:26px;box-shadow:0 13px 28px #211b1a1c;transition:transform .25s,background .25s,box-shadow .25s}
+/* 16 — tactile action hover */
+.hero-luxury .primary-link:hover{background:#925f58;transform:translateY(-3px);box-shadow:0 18px 34px #925f582b}
+/* 17 — secondary path */
+.hero-secondary-link{display:inline-flex;align-items:center;gap:12px;color:#655650;font-size:11px;border-bottom:1px solid #bba79b;padding:12px 0;text-decoration:none}
+/* 18 — proof signature */
+.hero-proof{display:flex;align-items:center;gap:14px;margin-top:clamp(38px,5vw,66px);padding-top:18px;border-top:1px solid #bca99d80;max-width:365px}
+/* 19 — compact brand seal */
+.hero-proof-mark{width:43px;height:43px;display:grid;place-items:center;border:1px solid #a87c70;border-radius:50%;font:16px Georgia;color:#98685e;letter-spacing:1px}
+/* 20 — proof typography */
+.hero-proof b,.hero-proof small{display:block}
+.hero-proof b{font:8px 'DM Sans';letter-spacing:1.7px;color:#55453f}
+.hero-proof small{font-size:10px;color:#8a7b74;margin-top:5px}
+/* 21 — framed campaign stage */
+.hero-stage{height:clamp(430px,42vw,610px);min-width:0;position:relative;display:flex;flex-direction:column;padding:17px 18px 15px;background:#2c2422;color:#f7eee7;box-shadow:0 30px 80px #33231f2a;isolation:isolate}
+/* 22 — stage border and inset */
+.hero-stage:before{content:"";position:absolute;inset:8px;border:1px solid #ffffff36;pointer-events:none;z-index:4}
+/* 23 — stage top and bottom metadata */
+.hero-stage-top,.hero-stage-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;font:8px 'DM Sans';letter-spacing:1.8px;color:#e3cfc2;position:relative;z-index:5}
+.hero-stage-top{padding:1px 5px 15px;border-bottom:1px solid #ffffff2a}
+.hero-stage-bottom{padding:14px 5px 0;border-top:1px solid #ffffff2a}
+.hero-stage-bottom b{color:#c99c8b}
+/* 24 — art viewport */
+.hero-stage-inner{position:relative;flex:1;min-height:0;margin:13px 0;overflow:hidden;background:radial-gradient(ellipse at 45% 45%,#8d6a5e 0,#654b43 34%,#302724 75%)}
+/* 25 — abstract fallback geometry */
+.hero-visual-fallback{position:absolute;inset:0;overflow:hidden;background:linear-gradient(135deg,#6e5149 0%,#a37d6e 42%,#44332f 100%)}
+.hero-visual-fallback:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 38px,#ffffff0b 39px 40px),radial-gradient(circle at 70% 20%,#ead4c32c,transparent 35%)}
+.hero-fallback-orbit{position:absolute;border:1px solid #f5e5d77a;border-radius:50%;aspect-ratio:1}
+.orbit-a{width:72%;right:7%;top:10%}.orbit-b{width:48%;right:19%;top:22%}
+/* 26 — sculptural fallback forms */
+.hero-fallback-sculpture{position:absolute;bottom:-12%;height:90%;width:35%;border-radius:48% 48% 4% 4%;box-shadow:inset 18px 0 35px #fff2,22px 18px 55px #1e14143b}
+.sculpture-a{right:13%;transform:rotate(13deg);background:linear-gradient(115deg,#e1c9b8,#9c7467 65%,#614740)}
+.sculpture-b{left:10%;height:72%;width:28%;transform:rotate(-17deg);background:linear-gradient(115deg,#b89483,#654b43 75%)}
+/* 27 — editorial monogram */
+.hero-fallback-letter{position:absolute;right:39%;top:31%;font:clamp(70px,10vw,145px) Georgia;color:#fff9;letter-spacing:-10px}
+.hero-fallback-letter span{color:#e4bca7}
+.hero-fallback-caption{position:absolute;bottom:20px;left:20px;font:8px 'DM Sans';letter-spacing:2.4px;color:#f5e6dc}
+/* 28 — real product highlights layer */
+.hero-feature-grid{position:absolute;inset:0;display:grid;grid-template-columns:1.12fr .88fr;grid-template-rows:1fr 1fr;gap:12px;padding:13px}
+.hero-product{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;min-height:0;padding:0;overflow:hidden;border:0;text-align:right;background:#d9c9bf;color:#fff;cursor:pointer;isolation:isolate}
+.hero-product:first-child{grid-row:1/3}
+.hero-product:after{content:"";position:absolute;inset:25% 0 0;background:linear-gradient(0deg,#211816e8,transparent);z-index:1}
+.hero-product img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1);z-index:-1}
+.hero-product:hover img{transform:scale(1.055)}
+/* 29 — highlight product caption */
+.hero-product span,.hero-product small{position:relative;z-index:2;padding-inline:15px}
+.hero-product span{font-size:12px;font-weight:600;line-height:1.7}
+.hero-product small{font-size:10px;color:#f3ded0;padding-bottom:15px;margin-top:4px}
+/* 30 — product image count layouts */
+.hero-feature-grid[data-count="1"]{grid-template-columns:1fr;grid-template-rows:1fr}
+.hero-feature-grid[data-count="1"] .hero-product:first-child{grid-row:auto}
+.hero-feature-grid[data-count="2"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.hero-feature-grid[data-count="2"] .hero-product:first-child{grid-row:auto}
+/* 31 — hero progress marker */
+.hero-index{right:auto;left:9%;bottom:28px;display:flex;align-items:center;gap:13px;color:#7e6a61;font:8px 'DM Sans';letter-spacing:2px}
+.hero-index span:first-child{font-size:15px;color:#915b56}
+.hero-index i{width:45px;height:1px;background:#b98c7e}
+/* 32 — trust strip becomes service signature */
+.trust-strip{padding:27px 9%;background:#fbf9f6;border-bottom:1px solid #e8dfd8;gap:22px}
+.trust-strip>div{justify-content:flex-start;padding:6px 15px;border-left:1px solid #e7ddd6}
+.trust-strip>div:last-child{border-left:0}
+.trust-icon{width:38px;height:38px;display:grid;place-items:center;border:1px solid #d9c6bb;border-radius:50%;font-size:17px}
+/* 33 — category editorial title */
+.category-editorial{padding-top:clamp(70px,8vw,112px);padding-bottom:clamp(70px,8vw,105px)}
+.category-editorial-heading{margin-bottom:34px}
+.category-editorial-heading h2{font-size:clamp(35px,4.4vw,58px);letter-spacing:-1.4px}
+.category-editorial-heading>p{max-width:390px;font-size:12px;line-height:2.2}
+/* 34 — elevated category tiles */
+.category-feature-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.category-feature{min-height:clamp(245px,25vw,340px);padding:23px;background:#e8ddd5;box-shadow:0 12px 30px #4c34220b}
+.category-feature:before{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#ffffff38,transparent 52%,#33231c0c);z-index:-1}
+.category-feature-title{font-size:clamp(24px,2.5vw,35px);letter-spacing:-.7px}
+.category-feature-no{font-size:8px;letter-spacing:2.2px}
+.category-feature-cta{font-size:10px}
+/* 35 — refined category silhouettes */
+.category-feature .category-shape{width:60%;height:74%;left:-6%;bottom:-17%;opacity:.9;filter:saturate(.82)}
+.category-feature-men .category-shape{width:52%;height:68%}
+.category-feature-underwear .category-shape{width:58%;height:65%}
+.category-feature-hair .category-shape{width:48%;height:48%}
+/* 36 — category color direction */
+.category-feature-women{background:linear-gradient(145deg,#eee1d9,#d4b8aa)}
+.category-feature-men{background:linear-gradient(145deg,#e2e2dc,#c0c2b9)}
+.category-feature-underwear{background:linear-gradient(145deg,#f0e2e0,#d8b8b8)}
+.category-feature-hair{background:linear-gradient(145deg,#eee7d9,#d2c2a3)}
+/* 37 — category focus and hover */
+.category-feature:focus-visible{outline:2px solid #875a52;outline-offset:5px}
+.category-feature:hover{transform:translateY(-7px);box-shadow:0 24px 48px #3a28221c}
+/* 38 — manifesto replaces placeholder artwork */
+.collection-manifesto{position:relative;overflow:hidden;padding:clamp(65px,8vw,108px) 9%;background:#27201f;color:#f7eee8}
+.collection-manifesto:before{content:"EC";position:absolute;left:-.02em;top:-.42em;font:clamp(230px,35vw,490px) Georgia;color:#ffffff08;letter-spacing:-.12em;pointer-events:none}
+.manifesto-heading{max-width:760px;position:relative}
+.manifesto-heading h2{font-size:clamp(32px,4.5vw,57px);font-weight:400;line-height:1.55;margin:0;text-wrap:balance}
+.manifesto-heading h2 em{font-family:Georgia,serif;color:#c99b8c;font-style:italic}
+.manifesto-heading .eyebrow{color:#c99b8c}
+/* 39 — three editorial principles */
+.manifesto-principles{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:55px;border-top:1px solid #ffffff30;border-bottom:1px solid #ffffff30}
+.manifesto-principles article{padding:25px 22px 27px 28px;border-left:1px solid #ffffff25}
+.manifesto-principles article:last-child{border-left:0}
+.manifesto-principles span{font:8px 'DM Sans';letter-spacing:2px;color:#c99b8c}
+.manifesto-principles h3{font-size:17px;font-weight:500;margin:15px 0 8px}
+.manifesto-principles p{font-size:11px;line-height:2.2;color:#c9bdb6;margin:0;max-width:280px}
+/* 40 — manifesto signature */
+.manifesto-signature{position:relative;display:flex;justify-content:space-between;gap:15px;margin-top:20px;font:8px 'DM Sans';letter-spacing:2px;color:#b8a69c}
+/* 41 — collection heading hierarchy */
+.shop-section{padding-top:clamp(75px,9vw,120px);padding-bottom:clamp(80px,9vw,120px)}
+.shop-section .section-heading h2{font-size:clamp(36px,4.6vw,58px)}
+.shop-section .section-heading>p{max-width:390px;font-size:12px;line-height:2.2}
+/* 42 — refined toolbar */
+.shop-toolbar{padding-bottom:22px;border-color:#d9cec6}
+.category-tab{font-size:11px;padding:11px 15px}
+.category-tab.active{color:#915b56;border-bottom-color:#915b56}
+.search-field{min-height:44px}
+.toolbar-right select{min-height:44px;border-color:#ded3cb}
+/* 43 — elevated filters */
+.catalog-filters{background:#f1ece6;border-color:#e2d7cf;padding:20px}
+.catalog-filters>label{font-size:11px}
+.catalog-filters input,.catalog-filters select{border-radius:0}
+/* 44 — product cards as a considered grid */
+.product-grid{gap:30px 18px}
+.product-card{border:1px solid #eee6df;box-shadow:0 8px 25px #3b2b2208}
+.product-card:hover{transform:translateY(-6px);box-shadow:0 22px 48px #3b2b2218}
+.product-image{aspect-ratio:4/5}
+.product-info{padding:17px 16px}
+.product-info h3{font-size:13px;line-height:1.9}
+.product-price{font-size:12px}
+.add-to-cart{min-height:43px}
+/* 45 — product card controls */
+.product-quick-actions button{width:39px;height:39px;border-radius:50%}
+.product-category-chip,.product-discount{font-size:9px;letter-spacing:.3px}
+/* 46 — empty catalog states remain intentional */
+.catalog-empty{border:1px solid #e9dfd7;background:linear-gradient(145deg,#f5f0eb,#eee5dd);padding:40px 24px}
+.catalog-empty p{max-width:440px;line-height:2.2}
+/* 47 — story closeout */
+.editorial{padding:clamp(65px,8vw,110px) 10%;background:#211b1a;gap:clamp(25px,5vw,70px)}
+.editorial h2{font-size:clamp(38px,5vw,62px)}
+.editorial p:not(.eyebrow){font-size:12px;line-height:2.5}
+/* 48 — footer becomes a strong brand close */
+.site-footer{padding:65px 8% 24px;background:#171312}
+.site-footer>div a:hover,.site-footer>div button:hover{color:#e0b7a4}
+.footer-bottom{font-size:8px;letter-spacing:1.4px}
+/* 49 — keyboard and reduced motion */
+.hero-product:focus-visible,.hero-secondary-link:focus-visible{outline:2px solid #e5bba8;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.hero-product img,.hero-luxury .primary-link,.category-feature,.product-card{transition:none!important}}
+/* 50 — responsive composition */
+@media(max-width:1050px){
+ .hero-luxury{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);padding-inline:6%;gap:30px}
+ .hero-stage{height:490px}
+ .main-nav{gap:10px}
+ .main-nav a{font-size:10px}
+ .category-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .site-header{position:sticky;min-height:68px;height:auto;padding:10px 4%;grid-template-columns:auto 1fr auto}
+ .hero-luxury{grid-template-columns:1fr;min-height:0;padding:54px 6% 65px;gap:35px}
+ .hero-luxury .hero-copy{max-width:650px}
+ .hero-edition{margin-bottom:22px;font-size:8px}
+ .hero-luxury h1{font-size:clamp(42px,10vw,66px)}
+ .hero-luxury .hero-description{font-size:12px}
+ .hero-stage{height:clamp(390px,105vw,540px)}
+ .hero-index{left:6%;bottom:20px}
+ .trust-strip{grid-template-columns:1fr 1fr;padding:20px 5%;gap:8px}
+ .trust-strip>div{padding:10px 5px;border:0}
+ .trust-icon{width:33px;height:33px;flex:0 0 33px}
+ .category-editorial{padding-inline:6%}
+ .category-editorial-heading{display:block}
+ .category-editorial-heading>p{margin-top:12px}
+ .manifesto-principles{grid-template-columns:1fr;margin-top:35px}
+ .manifesto-principles article{padding:20px 4px;border-left:0;border-bottom:1px solid #ffffff25}
+ .manifesto-principles article:last-child{border-bottom:0}
+ .collection-manifesto{padding-inline:7%}
+ .manifesto-signature{font-size:7px;letter-spacing:1px}
+ .shop-section{padding-inline:5%}
+ .shop-toolbar{align-items:stretch;flex-direction:column}
+ .toolbar-right{width:100%;flex-wrap:wrap}
+ .search-field{flex:1}
+ .search-field input{width:100%}
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+ .editorial{grid-template-columns:1fr;gap:20px}
+}
+@media(max-width:420px){
+ .hero-luxury{padding-inline:5%}
+ .hero-luxury h1{font-size:40px;letter-spacing:-1.7px}
+ .hero-actions{gap:14px}
+ .hero-luxury .primary-link{min-width:180px}
+ .hero-stage{height:390px;padding:13px}
+ .hero-stage-top,.hero-stage-bottom{font-size:7px;letter-spacing:1px}
+ .hero-feature-grid{gap:7px;padding:7px}
+ .hero-product span{font-size:10px;padding-inline:9px}
+ .hero-product small{font-size:9px;padding-inline:9px}
+ .category-feature-grid{grid-template-columns:1fr 1fr;gap:9px}
+ .category-feature{min-height:190px;padding:15px}
+ .category-feature-title{font-size:22px}
+ .category-feature-cta{font-size:9px}
+ .trust-strip{grid-template-columns:1fr}
+ .manifesto-signature{flex-direction:column}
+ .product-info{padding:11px}
+ .product-info h3{font-size:11px}
+}
