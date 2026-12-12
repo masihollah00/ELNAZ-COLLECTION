@@ -7,7 +7,7 @@ import os
 import re
 import secrets
 from urllib.parse import urlparse
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from functools import wraps
 
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
@@ -1112,7 +1112,7 @@ def build_admin_order_query(args):
                 if comparison == "from":
                     query = query.filter(Order.created_at >= parsed)
                 else:
-                    query = query.filter(Order.created_at < parsed.replace(hour=0, minute=0) + __import__("datetime").timedelta(days=1))
+                    query = query.filter(Order.created_at < parsed + timedelta(days=1))
             except ValueError:
                 if comparison == "from":
                     date_from = ""
