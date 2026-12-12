@@ -1,0 +1,18 @@
+{% extends "admin_base.html" %}
+{% block title %}مرجوعی و تعویض{% endblock %}
+{% block content %}
+<div class="page-head returns-admin-head"><div><p class="eyebrow">AFTER-SALES OPERATIONS · ELNAZ</p><h1>مرکز مرجوعی و تعویض</h1><p class="muted">بررسی درخواست‌های ثبت‌شده و مدیریت مرحله رسیدگی</p></div><a class="admin-store-link" href="{{ url_for('return_request_form') }}" target="_blank">مشاهده فرم مشتری ↗</a></div>
+<section class="returns-count-grid">{% for key,label in return_statuses.items() %}<a href="{{ url_for('admin_returns',status=key) }}" class="{% if selected_status==key %}is-selected{% endif %}"><span>{{ label }}</span><strong>{{ counts.get(key,0) }}</strong></a>{% endfor %}</section>
+<section class="panel returns-filter"><a href="{{ url_for('admin_returns') }}">نمایش همه درخواست‌ها</a><span>حداکثر ۲۵۰ درخواست اخیر</span></section>
+<div class="returns-admin-list">
+{% for r in requests %}
+<article class="returns-admin-card">
+<header><div><span class="eyebrow">REQUEST #{{ r.id }}</span><h2>{{ "مرجوعی" if r.request_type=="return" else "تعویض" }} · {{ r.order_number }}</h2><small>{{ r.created_at.strftime("%Y-%m-%d · %H:%M") }}</small></div><span class="return-status return-status-{{ r.status }}">{{ return_statuses.get(r.status,r.status) }}</span></header>
+<div class="returns-customer-grid"><div><small>مشتری</small><b>{{ r.customer_name or "—" }}</b><a href="tel:{{ r.phone }}" dir="ltr">{{ r.phone }}</a></div><div><small>علت درخواست</small><b>{{ r.reason }}</b></div></div>
+<div class="returns-item-details"><small>کالا و جزئیات</small><p>{{ r.item_details }}</p>{% if r.customer_note %}<small>توضیحات مشتری</small><p>{{ r.customer_note }}</p>{% endif %}</div>
+{% if r.admin_note %}<div class="returns-admin-note"><small>یادداشت مدیر قبلی</small><p>{{ r.admin_note }}</p></div>{% endif %}
+<footer><form method="post" action="{{ url_for('admin_return_update',request_id=r.id) }}" class="returns-update-form"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label>مرحله رسیدگی<select name="status">{% for key,label in return_statuses.items() %}{% if key==r.status or key in return_transitions.get(r.status,[]) %}<option value="{{ key }}" {% if key==r.status %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></label><label>یادداشت داخلی مدیر<input name="admin_note" maxlength="1000" value="{{ r.admin_note }}" placeholder="شرح بررسی یا نتیجه تماس"></label><button class="primary" type="submit">ثبت وضعیت</button></form></footer>
+</article>
+{% else %}<div class="admin-orders-empty"><span>EC</span><b>درخواستی در این فهرست وجود ندارد</b><p>با انتخاب فیلتر دیگر، درخواست‌های بیشتری را بررسی کنید.</p><a href="{{ url_for('admin_returns') }}">نمایش همه درخواست‌ها</a></div>{% endfor %}
+</div>
+{% endblock %}
