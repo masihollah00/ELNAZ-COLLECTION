@@ -59,3 +59,75 @@
  .admin-main .admin-pagination{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.sidebar a,.admin-main *{scroll-behavior:auto!important;transition:none!important}}
+
+/* ELNAZ ADMIN — analytics editorial report */
+.analytics-head{align-items:flex-end}
+.analytics-export{display:inline-flex;align-items:center;gap:10px;padding:12px 15px;background:#302722;color:#fff;font-size:9px;white-space:nowrap;transition:background .2s}
+.analytics-export:hover{background:#805d53}
+.analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:20px 0}
+.analytics-kpi{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:132px;padding:18px;background:#fff;border:1px solid var(--admin-line);box-shadow:0 7px 22px #39271c08}
+.analytics-kpi>span{font-size:10px;color:var(--admin-muted)}
+.analytics-kpi>strong{font:clamp(19px,2vw,27px) Georgia,serif;color:#76564d;overflow-wrap:anywhere;line-height:1.6;font-variant-numeric:tabular-nums}
+.analytics-kpi>small{margin-top:auto;color:#968980;font-size:9px;line-height:1.8}
+.analytics-kpi-dark{background:#302722;border-color:#302722}
+.analytics-kpi-dark>span,.analytics-kpi-dark>small{color:#d5c5bb}
+.analytics-kpi-dark>strong{color:#f5e9e1}
+.analytics-panel{min-width:0;margin:0 0 16px;padding:22px;background:#fff;border:1px solid var(--admin-line);box-shadow:0 8px 26px #39271c08}
+.analytics-panel-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding-bottom:15px;margin-bottom:16px;border-bottom:1px solid #eee7e1}
+.analytics-panel-head .eyebrow{margin:0 0 6px}
+.analytics-panel-head h2{margin:0;font-size:15px}
+.analytics-panel-head>small{color:var(--admin-muted);font-size:9px;white-space:nowrap}
+.analytics-chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:7px;min-height:210px;padding:12px 3px 0;align-items:end;border-bottom:1px solid #e8dfd8}
+.analytics-bar-column{display:grid;grid-template-rows:25px minmax(100px,1fr) 35px;gap:7px;align-items:end;min-width:0;height:100%;text-align:center}
+.analytics-bar-value{font-size:8px;color:#8a746b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.analytics-bar-track{display:flex;align-items:flex-end;justify-content:center;height:100%;background:linear-gradient(to top,#f7f3ef,#fcfaf8);border:1px solid #f0e9e3}
+.analytics-bar-track i{display:block;width:min(70%,24px);min-height:0;background:linear-gradient(180deg,#cda08d,#8c6259);transition:height .3s ease}
+.analytics-bar-column>small{font-size:8px;color:#8c8078;direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:clip;transform:rotate(-30deg);transform-origin:top center}
+.analytics-footnote{margin:14px 0 0;color:#95877e;font-size:9px;line-height:2}
+.analytics-two-col{display:grid;grid-template-columns:1.2fr .8fr;gap:15px;align-items:start}
+.analytics-table-wrap{overflow:auto}
+.analytics-table{width:100%;min-width:360px;border-collapse:collapse;text-align:right}
+.analytics-table th,.analytics-table td{padding:12px 10px;border-bottom:1px solid #eee7e1;font-size:9px;line-height:1.8}
+.analytics-table th{background:#f5f0eb;color:#75665e}
+.analytics-table td:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.analytics-empty{text-align:center!important;padding:25px!important;color:var(--admin-muted)}
+.analytics-status-list{display:grid;gap:8px}
+.analytics-status-list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 13px;background:#f8f5f1;border:1px solid #eee7e1}
+.analytics-status-list span{font-size:10px;color:#71645c}
+.analytics-status-list b{font:15px Georgia,serif;color:#805e54}
+@media(max-width:1050px){.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-two-col{grid-template-columns:1fr}}
+@media(max-width:650px){
+ .analytics-head{align-items:flex-start;flex-direction:column}
+ .analytics-export{width:100%;justify-content:center}
+ .analytics-kpis{gap:7px;margin:14px 0}
+ .analytics-kpi{min-height:118px;padding:13px 11px;gap:7px}
+ .analytics-kpi>span{font-size:9px}.analytics-kpi>strong{font-size:20px}
+ .analytics-panel{padding:15px 11px}
+ .analytics-panel-head{align-items:flex-start;flex-direction:column;gap:7px}
+ .analytics-chart{gap:3px;min-height:175px}
+ .analytics-bar-column{grid-template-rows:20px minmax(90px,1fr) 30px;gap:4px}
+ .analytics-bar-value{font-size:6px}
+ .analytics-bar-column>small{font-size:6px}
+ .analytics-table{min-width:330px}
+}
+@media(prefers-reduced-motion:reduce){.analytics-bar-track i{transition:none}}
+/* Secure sign-in presentation */
+.login-page{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 15% 15%,#e8d8d0 0,transparent 36%),radial-gradient(ellipse at 90% 85%,#e4d7cf 0,transparent 34%),#f5f0eb}
+.login-page:before,.login-page:after{content:"";position:fixed;z-index:-1;width:310px;height:310px;border:1px solid #b9857d35;border-radius:50%;pointer-events:none}
+.login-page:before{top:-190px;right:-110px;box-shadow:0 0 0 28px #b9857d08,0 0 0 58px #b9857d06}
+.login-page:after{bottom:-220px;left:-120px;box-shadow:0 0 0 28px #b9857d08,0 0 0 58px #b9857d06}
+.login-card{position:relative;width:min(450px,100%);padding:clamp(26px,6vw,46px);border:1px solid #e7ddd5;box-shadow:0 25px 80px #39271c12}
+.login-card:before{content:"";position:absolute;top:0;right:0;left:0;height:3px;background:linear-gradient(90deg,#d9b8a7,#8f625a,#d9b8a7)}
+.login-card .admin-brand{font-size:28px;letter-spacing:4px;color:#302722}
+.login-card .admin-brand small{color:#a8796e;letter-spacing:4px}
+.login-card .eyebrow{margin:32px 0 9px;letter-spacing:2px}
+.login-card h1{font-size:27px;color:#302722}
+.login-card .muted{line-height:2}
+.login-card form{gap:18px}
+.login-card label{display:grid;gap:8px;font-size:10px;color:#6d625b}
+.login-card input{min-height:45px;padding:12px 13px;border:1px solid #e4d9d1;background:#fcfaf8;transition:border-color .2s,box-shadow .2s}
+.login-card input:focus{outline:0;border-color:#b9857d;box-shadow:0 0 0 3px #b9857d20}
+.login-card .primary{min-height:46px;background:#302722;border:1px solid #302722;letter-spacing:.2px}
+.login-card .primary:hover{background:#805d53}
+.login-card .back-link{padding-top:5px}
+@media(max-width:480px){.login-card{padding:27px 21px}.login-card .admin-brand{font-size:24px}}
