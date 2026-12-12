@@ -1,1 +1,26 @@
-{% extends "admin_base.html" %}{% block title %}نمای کلی{% endblock %}{% block content %}<div class="page-head"><div><p class="eyebrow">STORE OVERVIEW</p><h1>نمای کلی فروشگاه</h1><p class="muted">وضعیت فعلی ELNAZ COLLECTION</p></div></div><section class="stats-grid"><article><span>کل محصولات</span><strong>{{stats.products}}</strong></article><article><span>محصولات فعال</span><strong>{{stats.active}}</strong></article><article><span>کل سفارش‌ها</span><strong>{{stats.orders}}</strong></article><article><span>در انتظار بررسی</span><strong>{{stats.pending}}</strong></article><article><span>موجودی کم (۳ یا کمتر)</span><strong>{{stats.low_stock}}</strong></article><article><span>ارزش سفارش‌های غیرلغوشده (تومان)</span><strong>{{"{:,}".format(stats.order_value)}} <small>تومان</small></strong></article></section><div class="section-head"><h2>آخرین سفارش‌ها</h2><a href="{{url_for('admin_orders')}}">مشاهده همه ←</a></div><div class="table-wrap"><table><thead><tr><th>کد سفارش</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th></tr></thead><tbody>{% for o in orders %}<tr><td>{{o.order_number}}</td><td>{{o.customer_name}}</td><td>{{"{:,}".format(o.total_toman)}} تومان</td><td>{{order_statuses.get(o.status,o.status)}}</td><td>{{o.created_at.strftime("%Y-%m-%d %H:%M")}}</td></tr>{% else %}<tr><td colspan="5">هنوز سفارشی ثبت نشده است.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% extends "admin_base.html" %}
+{% block title %}نمای کلی{% endblock %}
+{% block content %}
+<div class="page-head admin-dashboard-head">
+  <div><p class="eyebrow">ELNAZ · CONTROL CENTER</p><h1>مرکز مدیریت فروشگاه</h1><p class="muted">نمایی روشن از وضعیت محصولات، سفارش‌ها و موجودی فروشگاه</p></div>
+  <a class="admin-store-link" href="/" target="_blank" rel="noopener">مشاهده فروشگاه <span>↗</span></a>
+</div>
+<section class="stats-grid admin-stats-grid" aria-label="آمار فروشگاه">
+  <a class="admin-stat-card" href="{{url_for('admin_products')}}"><span class="admin-stat-label">کل محصولات</span><strong>{{stats.products}}</strong><small>مشاهده و مدیریت کاتالوگ <b>←</b></small></a>
+  <a class="admin-stat-card" href="{{url_for('admin_products')}}"><span class="admin-stat-label">محصولات منتشرشده</span><strong>{{stats.active}}</strong><small>قابل مشاهده در فروشگاه <b>←</b></small></a>
+  <a class="admin-stat-card" href="{{url_for('admin_orders')}}"><span class="admin-stat-label">کل سفارش‌ها</span><strong>{{stats.orders}}</strong><small>ورود به مدیریت سفارش‌ها <b>←</b></small></a>
+  <a class="admin-stat-card admin-stat-attention" href="{{url_for('admin_orders')}}"><span class="admin-stat-label">در انتظار بررسی</span><strong>{{stats.pending}}</strong><small>سفارش‌های نیازمند رسیدگی <b>←</b></small></a>
+  <a class="admin-stat-card {% if stats.low_stock %}admin-stat-attention{% endif %}" href="{{url_for('admin_products')}}"><span class="admin-stat-label">موجودی کم · ۳ عدد یا کمتر</span><strong>{{stats.low_stock}}</strong><small>بررسی و به‌روزرسانی موجودی <b>←</b></small></a>
+  <article class="admin-stat-card admin-stat-revenue"><span class="admin-stat-label">ارزش سفارش‌های غیرلغوشده</span><strong>{{"{:,}".format(stats.order_value)}} <small>تومان</small></strong><small>مجموع مبلغ سفارش‌های ثبت‌شده</small></article>
+</section>
+<div class="admin-quick-actions">
+  <div><span class="quick-action-number">01</span><p><b>مدیریت کاتالوگ</b><small>ثبت محصول تازه یا اصلاح موجودی</small></p><a href="{{url_for('admin_products')}}">ورود <span>←</span></a></div>
+  <div><span class="quick-action-number">02</span><p><b>پیگیری سفارش‌ها</b><small>بررسی وضعیت سفارش‌های مشتریان</small></p><a href="{{url_for('admin_orders')}}">ورود <span>←</span></a></div>
+  <div><span class="quick-action-number">03</span><p><b>تنظیمات فروشگاه</b><small>هزینه ارسال و تنظیمات پایه</small></p><a href="{{url_for('admin_settings')}}">ورود <span>←</span></a></div>
+</div>
+<div class="section-head admin-section-heading"><div><p class="eyebrow">LATEST ACTIVITY</p><h2>آخرین سفارش‌ها</h2></div><a href="{{url_for('admin_orders')}}">مشاهده همه سفارش‌ها ←</a></div>
+<div class="table-wrap admin-table-wrap"><table><thead><tr><th>کد سفارش</th><th>مشتری</th><th>مبلغ سفارش</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead><tbody>
+{% for o in orders %}<tr><td><b class="order-code">{{o.order_number}}</b></td><td>{{o.customer_name}}</td><td class="admin-money">{{"{:,}".format(o.total_toman)}} تومان</td><td><span class="admin-order-status status-{{o.status}}">{{order_statuses.get(o.status,o.status)}}</span></td><td>{{o.created_at.strftime("%Y-%m-%d · %H:%M")}}</td></tr>
+{% else %}<tr><td colspan="5" class="admin-empty-row"><span>هنوز سفارشی ثبت نشده است.</span><small>با ثبت نخستین سفارش، خلاصه آن در این بخش نمایش داده می‌شود.</small></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
