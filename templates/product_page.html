@@ -91,7 +91,13 @@
     document.querySelectorAll("[data-image]").forEach(button=>button.addEventListener("click",()=>{
       const main=document.getElementById("productPageMainImage");
       if(main)main.src=button.dataset.image;
-      document.querySelectorAll("[data-image]").forEach(item=>item.classList.toggle("active",item===button));
+      document.querySelectorAll("[data-image]").forEach(item=>{
+        const active=item===button;
+        item.classList.toggle("active",active);
+        item.setAttribute("aria-pressed",String(active));
+      });
+      const counter=document.getElementById("galleryCounter");
+      if(counter)counter.textContent=(Number(button.dataset.index)+1).toLocaleString("fa-IR")+" / "+document.querySelectorAll("[data-image]").length.toLocaleString("fa-IR");
     }));
     const form=document.getElementById("productPageAdd");
     if(form)form.addEventListener("submit",event=>{
