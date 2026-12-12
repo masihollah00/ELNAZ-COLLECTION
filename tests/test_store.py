@@ -84,6 +84,25 @@ class StoreApiTests(unittest.TestCase):
             self.assertEqual(page.status_code, 200)
             self.assertIn("experience-refinement.css", page.get_data(as_text=True))
 
+
+    def test_premium_experience_50_pack_and_storefront_state_guards(self):
+        css_response = self.client.get("/static/css/premium-experience-50.css")
+        self.assertEqual(css_response.status_code, 200)
+        css = css_response.get_data(as_text=True)
+        self.assertIn("/* 50 */", css)
+        self.assertIn("prefers-reduced-motion", css)
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        html = home.get_data(as_text=True)
+        self.assertIn("premium-experience-50.css", html)
+        script = self.client.get("/static/js/store.js")
+        self.assertEqual(script.status_code, 200)
+        js = script.get_data(as_text=True)
+        self.assertIn("catalogRequestVersion", js)
+        self.assertIn("productDialogRequestVersion", js)
+        self.assertIn('window.addEventListener("storage"', js)
+        self.assertIn('setAttribute("aria-expanded"', js)
+
     def test_admin_login_post_requires_csrf_token(self):
         response = self.client.post("/admin/login", data={
             "username": "not-a-real-user", "password": "not-a-real-password"
