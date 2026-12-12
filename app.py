@@ -1090,22 +1090,71 @@ def admin_product_delete(product_id):
     return redirect(url_for("admin_products"))
 
 
-@app.get("/admin/orders")
-@owner_required
-def admin_orders():
-    q = request.args.get("q", "").strip()[:100]
-    status = request.args.get("status", "").strip()
+def build_admin_order_query(args):
+    q = str(args.get("q", "")).strip()[:100]
+    status = str(args.get("status", "")).strip()
+    date_from = str(args.get("date_from", "")).strip()[:10]
+    date_to = str(args.get("date_to", "")).strip()[:10]
+    sort = str(args.get("sort", "newest")).strip()
     query = Order.query
     if q:
         term = f"%{q}%"
-        query = query.filter(or_(Order.order_number.ilike(term), Order.customer_name.ilike(term), Order.phone.ilike(term)))
+        query = query.filter(or_(
+            Order.order_number.ilike(term), Order.customer_name.ilike(term),
+            Order.phone.ilike(term), Order.province.ilike(term),
+            Order.city.ilike(term), Order.postal_code.ilike(term),
+            Order.tracking_code.ilike(term)
+        ))
+    for value, comparison in ((date_from, "from"), (date_to, "to")):
+        if value:
+            try:
+                parsed = datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                if comparison == "from":
+                    query = query.filter(Order.created_at >= parsed)
+                else:
+                    query = query.filter(Order.created_at < parsed.replace(hour=0, minute=0) + __import__("datetime").timedelta(days=1))
+            except ValueError:
+                if comparison == "from":
+                    date_from = ""
+                else:
+                    date_to = ""
     if status in ORDER_STATUSES:
         query = query.filter_by(status=status)
-    pagination = query.order_by(Order.created_at.desc()).paginate(
+    else:
+        status = ""
+    sort_options = {
+        "newest": Order.created_at.desc(),
+        "oldest": Order.created_at.asc(),
+        "highest": Order.total_toman.desc(),
+        "lowest": Order.total_toman.asc(),
+    }
+    return query, {"q": q, "status": status, "date_from": date_from,
+                   "date_to": date_to, "sort": sort if sort in sort_options else "newest"}, sort_options
+
+
+@app.get("/admin/orders")
+@owner_required
+def admin_orders():
+    query, filters, sort_options = build_admin_order_query(request.args)
+    pagination = query.order_by(sort_options[filters["sort"]], Order.id.desc()).paginate(
         page=max(1, request.args.get("page", 1, type=int)), per_page=50, error_out=False
     )
-    return render_template("admin_orders.html", orders=pagination.items,
-                           pagination=pagination, search_query=q, selected_status=status)
+    summary = query.with_entities(
+        db.func.count(Order.id),
+        db.func.coalesce(db.func.sum(Order.total_toman), 0),
+        db.func.coalesce(db.func.avg(Order.total_toman), 0)
+    ).first()
+    status_counts = {
+        key: Order.query.filter_by(status=key).count() for key in ORDER_STATUSES
+    }
+    return render_template(
+        "admin_orders.html", orders=pagination.items, pagination=pagination,
+        search_query=filters["q"], selected_status=filters["status"],
+        date_from=filters["date_from"], date_to=filters["date_to"],
+        selected_sort=filters["sort"], filtered_total=summary[0] or 0,
+        filtered_revenue=int(summary[1] or 0), filtered_average=int(summary[2] or 0),
+        status_counts=status_counts, order_statuses=ORDER_STATUSES
+    )
 
 
 @app.post("/admin/orders/<int:order_id>/shipment")
@@ -1155,12 +1204,15 @@ def admin_order_shipment(order_id):
 @owner_required
 def admin_order_export():
     from flask import Response
+    query, filters, sort_options = build_admin_order_query(request.args)
     output = io.StringIO()
     output.write("\ufeff")
     writer = csv.writer(output)
     writer.writerow(["order_number", "created_at", "customer_name", "phone", "province",
-                     "city", "address", "postal_code", "items", "total_toman", "status"])
-    for order in Order.query.order_by(Order.created_at.desc()).yield_per(500):
+                     "city", "address", "postal_code", "items", "subtotal_toman",
+                     "discount_toman", "shipping_toman", "total_toman", "coupon_code",
+                     "tracking_code", "status"])
+    for order in query.order_by(sort_options[filters["sort"]], Order.id.desc()).yield_per(500):
         try:
             items = json.loads(order.items_json or "[]")
         except (TypeError, ValueError):
@@ -1171,9 +1223,11 @@ def admin_order_export():
         )
         writer.writerow([order.order_number, order.created_at.isoformat(), order.customer_name,
                          order.phone, order.province, order.city, order.address, order.postal_code,
-                         summary, order.total_toman, ORDER_STATUSES.get(order.status, order.status)])
+                         summary, order.subtotal_toman, order.discount_toman, order.shipping_toman,
+                         order.total_toman, order.coupon_code or "", order.tracking_code or "",
+                         ORDER_STATUSES.get(order.status, order.status)])
     return Response(output.getvalue(), mimetype="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": "attachment; filename=elnaz-orders.csv"})
+                    headers={"Content-Disposition": "attachment; filename=elnaz-orders-filtered.csv"})
 
 
 @app.post("/admin/orders/<int:order_id>/status")
