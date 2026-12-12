@@ -1120,6 +1120,21 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn(b"underwear-related", response.data)
         self.assertNotIn(b"kids-legacy", response.data)
 
+    def test_owner_audit_warns_after_three_failed_logins_within_one_hour(self):
+        from app import AuditLog
+        from datetime import timedelta
+        now = datetime.now(timezone.utc)
+        for n in range(3):
+            db.session.add(AuditLog(action="login_failed", entity_type="admin",
+                                    details="failed login", created_at=now - timedelta(minutes=n)))
+        db.session.commit()
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+        response = self.client.get("/admin/audit")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("فعالیت مشکوک".encode(), response.data)
+        self.assertIn(b">3<", response.data)
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -1143,5 +1158,5 @@ class HomepageAndSecurityRegressionTests(unittest.TestCase):
     def test_security_information_page_includes_sabotage_and_intrusion_notice(self):
         response=self.client.get('/pages/security')
         self.assertEqual(response.status_code,200)
-        self.assertIn('تلاش مخربی'.encode(),response.data)
+        self.assertIn('هشدار امنیتی و خرابکاری'.encode(),response.data)
         self.assertIn('مسیح هکرینگ'.encode(),response.data)
