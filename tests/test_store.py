@@ -1414,10 +1414,10 @@ class CatalogCsvImportTests(unittest.TestCase):
 
     def test_import_accepts_persian_numbers_and_farsi_category(self):
         csv_text = (
-            "title,sku,category,price_toman,compare_at_toman,stock_quantity,image_url,gallery_urls,sizes,colors,is_active,is_featured\\n"
+            "title,sku,category,price_toman,compare_at_toman,stock_quantity,image_url,gallery_urls,sizes,colors,is_active,is_featured\n"
             "مانتو لینن,ELN-IMPORT-1,زنانه,۱۲۵۰۰۰۰,۱۵۰۰۰۰۰,۷,"
             "https://images.example.com/main.jpg,https://images.example.com/side.jpg|https://images.example.com/detail.jpg,"
-            "\"S,M\",\"مشکی,کرم\",true,false\\n"
+            "\"S,M\",\"مشکی,کرم\",true,false\n"
         )
         response = self.upload_csv(csv_text)
         self.assertIn("درون‌ریزی 1 محصول".encode(), response.data)
@@ -1458,5 +1458,11 @@ class CatalogCsvImportTests(unittest.TestCase):
     def test_import_requires_owner_and_csrf(self):
         with self.client.session_transaction() as session:
             session.pop("owner_authenticated", None)
-        response = self.client.post("/admin/products/import")
-        self.assertEqual(response.status_code, 302)
+            session["_csrf"] = "catalog-import-csrf"
+        denied = self.client.post("/admin/products/import", data={"_csrf": "catalog-import-csrf"})
+        self.assertEqual(denied.status_code, 302)
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+        bad_csrf = self.client.post("/admin/products/import", data={"_csrf": "wrong"})
+        self.assertEqual(bad_csrf.status_code, 400)
+
