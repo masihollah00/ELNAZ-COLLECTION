@@ -1140,6 +1140,12 @@ def return_request_form():
             reason=reason, item_details=item_details, customer_note=customer_note,
         )
         db.session.add(record)
+        request_label = "مرجوعی" if request_type == "return" else "تعویض"
+        record_order_event(
+            order, "after_sales",
+            f"درخواست {request_label} ثبت شد",
+            "درخواست شما دریافت شد و برای بررسی به واحد پشتیبانی ارجاع شد."
+        )
         db.session.commit()
         write_audit("return_request_created", "return_request", record.id,
                     f"order={order.order_number}; type={request_type}")
@@ -1182,6 +1188,13 @@ def admin_return_update(request_id):
     record.status = new_status
     record.admin_note = admin_note
     record.updated_at = datetime.now(timezone.utc)
+    request_label = "مرجوعی" if record.request_type == "return" else "تعویض"
+    public_status = RETURN_STATUSES.get(new_status, "در حال بررسی")
+    record_order_event(
+        db.session.get(Order, record.order_id), "after_sales",
+        f"وضعیت درخواست {request_label} به‌روزرسانی شد",
+        f"مرحله رسیدگی به درخواست شما: «{public_status}»."
+    )
     db.session.commit()
     write_audit("return_request_updated", "return_request", record.id,
                 f"{old_status}->{new_status}; note_present={bool(admin_note)}")
