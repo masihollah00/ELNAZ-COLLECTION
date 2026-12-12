@@ -1,0 +1,20 @@
+{% extends "admin_base.html" %}
+{% block title %}مرکز پشتیبانی{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">CUSTOMER CARE · ELNAZ</p><h1>مرکز پشتیبانی مشتریان</h1><p class="muted">مدیریت درخواست‌ها و پاسخ‌گویی در یک گفت‌وگوی ثبت‌شده</p></div></div>
+<section class="returns-count-grid">
+{% for key,label in support_statuses.items() %}<a href="{{url_for('admin_support',status=key)}}" {% if selected_status==key %}class="is-selected"{% endif %}><span>{{label}}</span><strong>{{counts[key]}}</strong></a>{% endfor %}
+<a href="{{url_for('admin_support')}}"><span>همه درخواست‌ها</span><strong>{{counts.values()|sum}}</strong></a>
+</section>
+<div class="returns-admin-list">
+{% for ticket in tickets %}
+<article class="returns-admin-card">
+<header><div><span class="eyebrow">{{ticket.ticket_number}}</span><h2>{{ticket.subject}}</h2><small>{{ticket.customer_name}} · {{ticket.phone}} · {{ticket.created_at.strftime("%Y-%m-%d %H:%M")}}</small></div><span class="return-status">{{support_statuses[ticket.status]}}</span></header>
+<div class="support-thread">
+{% for item in messages[ticket.id] %}<div class="support-message {% if item.sender=='admin' %}support-message-admin{% endif %}"><b>{% if item.sender=='admin' %}پشتیبانی فروشگاه{% else %}مشتری{% endif %}</b><p>{{item.message}}</p><small>{{item.created_at.strftime("%Y-%m-%d %H:%M")}}</small></div>{% endfor %}
+</div>
+<footer><form method="post" action="{{url_for('admin_support_reply',ticket_id=ticket.id)}}" class="support-reply-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>پاسخ شما<textarea name="message" rows="3" maxlength="3000" required placeholder="پاسخ حرفه‌ای و شفاف برای مشتری..."></textarea></label><label>وضعیت پس از پاسخ<select name="status"><option value="answered">پاسخ داده‌شده</option><option value="open">باز</option><option value="closed">بسته‌شده</option></select></label><button class="primary" type="submit">ثبت پاسخ</button></form></footer>
+</article>
+{% else %}<div class="panel">درخواستی در این فیلتر وجود ندارد.</div>{% endfor %}
+</div>
+{% endblock %}
