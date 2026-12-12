@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest
+from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent
 
 
 class StoreApiTests(unittest.TestCase):
@@ -321,6 +321,50 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         db.session.refresh(order)
         self.assertEqual(order.status, "preparing")
+
+
+
+    def test_customer_order_notifications_follow_status_changes_without_exposing_private_data(self):
+        order = Order(
+            order_number="ELN-NOTIFY-001", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی کاملاً خصوصی", items_json="[]", total_toman=125000,
+            subtotal_toman=125000, status="pending"
+        )
+        db.session.add(order)
+        db.session.flush()
+        from app import record_order_event
+        record_order_event(order, "created", "سفارش ثبت شد", "درخواست خرید شما ثبت شد.")
+        db.session.commit()
+
+        csrf = "notification-test-csrf"
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = csrf
+        changed = self.client.post(
+            f"/admin/orders/{order.id}/status",
+            data={"_csrf": csrf, "status": "confirmed"},
+            follow_redirects=False
+        )
+        self.assertEqual(changed.status_code, 302)
+        db.session.refresh(order)
+        self.assertEqual(order.status, "confirmed")
+        self.assertEqual(OrderStatusEvent.query.filter_by(order_id=order.id).count(), 2)
+
+        response = self.client.post("/api/v1/orders/track", json={
+            "order_number": order.order_number, "phone": order.phone
+        })
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(len(data["notifications"]), 2)
+        self.assertEqual(data["notifications"][-1]["title"], "وضعیت سفارش تغییر کرد")
+        self.assertNotIn("address", data)
+        self.assertNotIn("نشانی کاملاً خصوصی", json.dumps(data, ensure_ascii=False))
+
+        wrong_phone = self.client.post("/api/v1/orders/track", json={
+            "order_number": order.order_number, "phone": "09121111111"
+        })
+        self.assertEqual(wrong_phone.status_code, 404)
 
 
 
