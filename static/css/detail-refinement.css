@@ -97,3 +97,7 @@
  .editorial-footer{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.product-page-info .size-guide-link,.premium-form :where(input,select,textarea),.premium-return-form :where(input,select,textarea){transition:none}}
+
+.security-credit{flex-basis:100%;display:grid;gap:6px;margin-top:18px;padding-top:16px;border-top:1px solid #ffffff24;text-align:center;color:#e3c7b5}
+.security-credit strong{font-size:12px;letter-spacing:.02em}
+.security-credit span{font-size:10px;line-height:2;color:#b9aaa0}
