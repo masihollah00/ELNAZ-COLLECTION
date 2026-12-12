@@ -1,0 +1,32 @@
+/* ELNAZ COLLECTION — unified premium storefront system */
+:root{--el-ink:#fff5fa;--el-muted:#cdb9c5;--el-bg:#090709;--el-panel:#151015;--el-panel-2:#1d121b;--el-pink:#f01891;--el-pink-soft:#ff69b9;--el-line:#48253a;--el-radius:18px}
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+body:not(.admin-body){background:radial-gradient(ellipse at 85% 0%,#3b102a33,transparent 34%),#090709;color:var(--el-ink)}
+body:not(.admin-body) .site-header,body:not(.admin-body) header{background:#0b080bf2;color:var(--el-ink);border-color:var(--el-line)}
+body:not(.admin-body) .wordmark{color:var(--el-pink-soft)}
+body:not(.admin-body) .site-header a,body:not(.admin-body) nav a{color:inherit}
+body:not(.admin-body) .site-header a:hover,body:not(.admin-body) nav a:hover{color:var(--el-pink-soft)}
+body:not(.admin-body) main{color:var(--el-ink)}
+body:not(.admin-body) main>section,body:not(.admin-body) .section,body:not(.admin-body) .info-main,body:not(.admin-body) .customer-shell,body:not(.admin-body) .support-shell,body:not(.admin-body) .return-shell,body:not(.admin-body) .size-guide-shell{color:var(--el-ink)}
+body:not(.admin-body) .panel,body:not(.admin-body) .card,body:not(.admin-body) .surface,body:not(.admin-body) .customer-card,body:not(.admin-body) .support-card,body:not(.admin-body) .return-card,body:not(.admin-body) .size-card,body:not(.admin-body) .info-aside,body:not(.admin-body) .info-section,body:not(.admin-body) .customer-order,body:not(.admin-body) .ticket-card,body:not(.admin-body) .address-card{background:linear-gradient(145deg,#1b131a,#100d10);border:1px solid var(--el-line);border-radius:var(--el-radius);color:var(--el-ink);box-shadow:0 16px 42px #0005}
+body:not(.admin-body) h1,body:not(.admin-body) h2,body:not(.admin-body) h3,body:not(.admin-body) h4{color:#fff7fb}
+body:not(.admin-body) p,body:not(.admin-body) small,body:not(.admin-body) .muted,body:not(.admin-body) label{color:var(--el-muted)}
+body:not(.admin-body) input,body:not(.admin-body) select,body:not(.admin-body) textarea{background:#0b080b;color:#fff;border:1px solid #63314f;border-radius:12px}
+body:not(.admin-body) input:focus,body:not(.admin-body) select:focus,body:not(.admin-body) textarea:focus{border-color:var(--el-pink);box-shadow:0 0 0 3px #f0189125;outline:none}
+body:not(.admin-body) button,body:not(.admin-body) .primary-link,body:not(.admin-body) .solid-button,body:not(.admin-body) .submit-button{background:linear-gradient(115deg,#d80d7c,#ff3da5);color:white;border:1px solid #ff69b9;border-radius:999px;transition:transform .2s,box-shadow .2s}
+body:not(.admin-body) button:hover,body:not(.admin-body) .primary-link:hover,body:not(.admin-body) .solid-button:hover{transform:translateY(-2px);box-shadow:0 12px 30px #f0189138}
+body:not(.admin-body) .outline-button,body:not(.admin-body) .secondary-button{background:#171017;color:#ffd9eb;border:1px solid #8a3c68;border-radius:999px}
+body:not(.admin-body) .info-hero,body:not(.admin-body) .customer-hero,body:not(.admin-body) .support-hero,body:not(.admin-body) .return-hero,body:not(.admin-body) .size-guide-hero{background:radial-gradient(ellipse at 85% 35%,#9c1c6040,transparent 40%),linear-gradient(120deg,#1b0e18,#090709);border:1px solid var(--el-line);border-radius:24px;padding:clamp(24px,5vw,56px)}
+body:not(.admin-body) .eyebrow,body:not(.admin-body) .info-section-number{color:var(--el-pink-soft)}
+body:not(.admin-body) .editorial-topline,body:not(.admin-body) .announcement{background:#ed168c;color:white}
+body:not(.admin-body) .editorial-footer,body:not(.admin-body) .site-footer,body:not(.admin-body) footer{background:#080608;color:#fff0f7;border-top:1px solid var(--el-line)}
+body:not(.admin-body) footer a{color:#f7b6d7}
+body:not(.admin-body) table{color:var(--el-ink);border-color:var(--el-line)}
+body:not(.admin-body) th{background:#261321;color:#ffb4d7}
+body:not(.admin-body) td{border-color:#382331}
+body:not(.admin-body) .notice,body:not(.admin-body) .alert,body:not(.admin-body) .flash{background:#25111e;color:#ffe0ef;border:1px solid #79345a;border-radius:14px}
+body:not(.admin-body) .empty-state,body:not(.admin-body) .empty-message{background:#171017;border:1px dashed #7b3a61;border-radius:18px;color:#e8c9da;padding:24px}
+body:not(.admin-body) a:focus-visible,body:not(.admin-body) button:focus-visible{outline:2px solid #ff69b9;outline-offset:3px}
+body:not(.admin-body) .product-gallery img,body:not(.admin-body) .product-image,body:not(.admin-body) .customer-avatar{border-radius:16px}
+@media(max-width:640px){body:not(.admin-body) main{padding-inline:12px}body:not(.admin-body) .info-hero,body:not(.admin-body) .customer-hero,body:not(.admin-body) .support-hero,body:not(.admin-body) .return-hero{padding:22px 16px;border-radius:18px}body:not(.admin-body) button,body:not(.admin-body) .primary-link{min-height:42px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body:not(.admin-body) *{transition:none!important;animation:none!important}}
