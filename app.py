@@ -2056,6 +2056,48 @@ def admin_coupon_toggle(coupon_id):
     return redirect(url_for("admin_coupons"))
 
 
+@app.get("/admin/backup")
+@owner_required
+@limiter.limit("3 per hour")
+def admin_database_backup():
+    """Create an owner-only, on-demand JSON snapshot of the application database."""
+    from datetime import datetime, timezone
+
+    write_audit("database_backup_downloaded", "database",
+                details="Owner downloaded an on-demand database JSON backup.")
+    tables = {}
+    with db.engine.connect() as connection:
+        for table in db.metadata.sorted_tables:
+            rows = connection.execute(table.select()).mappings()
+            tables[table.name] = [dict(row) for row in rows]
+
+    payload = {
+        "format": "elnaz-collection-database-backup",
+        "format_version": 1,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "service": "ELNAZ COLLECTION",
+        "tables": tables,
+        "table_counts": {name: len(rows) for name, rows in tables.items()},
+    }
+
+    def serialize_value(value):
+        if hasattr(value, "isoformat"):
+            return value.isoformat()
+        return str(value)
+
+    body = json.dumps(payload, ensure_ascii=False, default=serialize_value,
+                       separators=(",", ":"))
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    response = app.response_class(body, mimetype="application/json")
+    response.headers["Content-Disposition"] = (
+        f'attachment; filename="elnaz-collection-backup-{stamp}.json"'
+    )
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @app.get("/admin/settings")
 @owner_required
 def admin_settings():
