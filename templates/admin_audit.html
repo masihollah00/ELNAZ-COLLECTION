@@ -7,7 +7,11 @@
 <section class="audit-security-stats">
   <article><span>ورودهای ناموفق در ۷ روز</span><strong>{{ failed_logins }}</strong><small>شامل تلاش با اطلاعات اشتباه یا تنظیم‌نبودن حساب مدیر</small></article>
   <article><span>ورودهای موفق در ۷ روز</span><strong>{{ successful_logins }}</strong><small>ورودهای ثبت‌شده به پنل مدیریت</small></article>
+  <article><span>تلاش‌های ناموفق در یک ساعت اخیر</span><strong>{{ recent_failed_logins }}</strong><small>آستانه هشدار: ۳ تلاش ثبت‌شده در یک ساعت</small></article>
 </section>
+{% if suspicious_login_activity %}
+<div class="audit-notice audit-warning" role="alert"><b>⚠ هشدار فعالیت مشکوک:</b> حداقل ۳ تلاش ناموفق ورود در یک ساعت اخیر ثبت شده است. گزارش‌ها را بررسی کنید و در صورت تداوم، رمز مدیر و تنظیمات دسترسی را از پنل میزبانی بازبینی کنید. این هشدار بر اساس تعداد رویدادهای ثبت‌شده است و به‌تنهایی وقوع نفوذ را اثبات نمی‌کند.</div>
+{% endif %}
 <div class="audit-notice"><b>هشدار امنیتی و خرابکاری:</b> هرگونه تلاش برای ورود غیرمجاز، دست‌کاری اطلاعات، حذف یا تخریب داده‌ها و ایجاد اختلال، رویداد امنیتی محسوب می‌شود. رویدادهای ثبت‌شده بررسی و مستندسازی می‌شوند؛ در صورت مشاهده تلاش ناموفق برای ورود، مدیر باید زمان، تعداد و روند تکرار آن را بررسی کند. این هشدار به‌معنای اثبات وقوع حمله نیست؛ فقط گزارش‌های ثبت‌شده در سامانه قابل مشاهده‌اند. رمز عبور و اطلاعات ورود در گزارش‌ها ذخیره نمی‌شوند.</div>
 <div class="table-wrap audit-table-wrap"><table><thead><tr><th>زمان</th><th>رویداد</th><th>بخش</th><th>شناسه</th><th>جزئیات</th></tr></thead><tbody>
 {% for log in logs %}<tr><td>{{log.created_at.strftime("%Y-%m-%d %H:%M:%S")}}</td><td><span class="audit-event {% if log.action == 'login_failed' %}audit-event-failed{% elif log.action == 'owner_login' %}audit-event-success{% endif %}">{{log.action}}</span></td><td>{{log.entity_type}}</td><td>{{log.entity_id or "—"}}</td><td>{{log.details}}</td></tr>
