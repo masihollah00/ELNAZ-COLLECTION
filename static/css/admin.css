@@ -219,3 +219,31 @@ a.admin-stat-card:hover{transform:translateY(-3px);border-color:#c79b87}
 .config-host-note span{color:var(--muted)}.config-host-note a{direction:ltr;color:#8f5753;overflow-wrap:anywhere}
 @media(max-width:760px){.config-service-row{grid-template-columns:1fr auto}.config-service-row>p{grid-column:1/-1}.config-shipping-grid{grid-template-columns:1fr}.config-checklist{grid-template-columns:1fr}}
 @media(max-width:600px){.admin-config-head{align-items:flex-start;flex-direction:column;gap:12px}.config-intro-grid{gap:6px}.config-intro-grid article{padding:11px;gap:6px}.config-intro-grid article>b{font-size:14px}.config-intro-grid article>small{font-size:8px}.config-panel{padding:15px}.config-section-heading{flex-direction:column}.config-service-row{gap:7px}.config-host-note{flex-direction:column}}
+
+
+/* ELNAZ ADMIN — sales intelligence */
+.analytics-head{align-items:flex-end}.analytics-export{display:inline-flex;padding:12px 16px;background:#211b1a;color:#fff;font-size:10px}
+.analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:20px}
+.analytics-kpi{display:flex;flex-direction:column;gap:10px;min-width:0;padding:19px;background:#fff;border:1px solid var(--line)}
+.analytics-kpi>span{font-size:10px;color:var(--muted)}.analytics-kpi>strong{font:clamp(18px,2vw,27px) Georgia;color:#302523;overflow-wrap:anywhere}
+.analytics-kpi>small{font-size:9px;color:#95877e}.analytics-kpi-dark{background:#211b1a;border-color:#211b1a}
+.analytics-kpi-dark>span,.analytics-kpi-dark>small{color:#d1beb4}.analytics-kpi-dark>strong{color:#f8eee7}
+.analytics-panel{min-width:0;margin-bottom:17px;padding:22px;background:#fff;border:1px solid var(--line)}
+.analytics-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.analytics-panel-head h2{margin:5px 0;font-size:16px}.analytics-panel-head>small{font-size:9px;color:var(--muted)}
+.analytics-chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:8px;align-items:end;height:220px;padding:12px 0 0}
+.analytics-bar-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;height:100%;min-width:0}
+.analytics-bar-value{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:8px;color:#9b756b}
+.analytics-bar-track{display:flex;align-items:flex-end;justify-content:center;width:100%;height:145px;background:#f6f1ed}
+.analytics-bar-track i{display:block;width:min(70%,24px);min-height:0;background:#a97970}
+.analytics-bar-column>small{font-size:8px;color:var(--muted);direction:ltr}
+.analytics-footnote{margin:14px 0 0;font-size:9px;line-height:1.9;color:var(--muted)}
+.analytics-two-col{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.analytics-table-wrap{overflow:auto}.analytics-table{min-width:400px}.analytics-table th,.analytics-table td{font-size:9px}
+.analytics-table td:nth-child(2),.analytics-table td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+.analytics-empty{text-align:center;padding:25px!important;color:var(--muted)}
+.analytics-status-list{display:grid;gap:0}
+.analytics-status-list>div{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;border-bottom:1px solid #f0eae5;font-size:10px}
+.analytics-status-list b{font:16px Georgia;color:#8f5753}
+@media(max-width:900px){.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-two-col{grid-template-columns:1fr}}
+@media(max-width:620px){.analytics-head{align-items:flex-start;flex-direction:column;gap:12px}.analytics-kpis{gap:8px}.analytics-kpi{padding:13px}.analytics-kpi>strong{font-size:19px}.analytics-panel{padding:15px 11px}.analytics-chart{gap:3px;height:190px}.analytics-bar-track{height:120px}.analytics-bar-value{font-size:6px}.analytics-bar-column>small{font-size:7px}}
