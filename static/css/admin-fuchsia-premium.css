@@ -1,0 +1,19 @@
+/* ELNAZ COLLECTION — private owner console visual system */
+:root{--adm-bg:#090709;--adm-panel:#151015;--adm-panel2:#21131d;--adm-ink:#fff4fa;--adm-muted:#c8b3c0;--adm-pink:#f01891;--adm-line:#4b263d}
+body.admin-body,body:has(.admin-shell){background:radial-gradient(ellipse at 90% 0%,#4a103133,transparent 32%),var(--adm-bg);color:var(--adm-ink)}
+.admin-shell,.admin-main,.admin-content{background:transparent;color:var(--adm-ink)}
+.admin-sidebar,.admin-nav,.admin-topbar{background:#100b10;border-color:var(--adm-line);color:var(--adm-ink)}
+.admin-sidebar a,.admin-nav a{color:#f4dce9}
+.admin-sidebar a:hover,.admin-nav a:hover,.admin-sidebar a.active{background:#35152a;color:#ff75bd}
+.admin-card,.panel,.stat-card,.metric-card,.table-wrap,.form-card,.admin-section,.settings-card,.analytics-card{background:linear-gradient(145deg,#1b131a,#100d10);border:1px solid var(--adm-line);border-radius:16px;color:var(--adm-ink);box-shadow:0 14px 36px #0005}
+.admin-shell h1,.admin-shell h2,.admin-shell h3,.admin-main h1,.admin-main h2{color:#fff4fa}
+.admin-shell p,.admin-shell small,.admin-shell .muted,.admin-main .muted{color:var(--adm-muted)}
+.admin-shell input,.admin-shell select,.admin-shell textarea,.admin-main input,.admin-main select,.admin-main textarea{background:#0a080a;color:#fff;border:1px solid #693453;border-radius:10px}
+.admin-shell button,.admin-shell .button,.admin-shell .primary-button,.admin-main button{background:linear-gradient(115deg,#d80d7c,#ff3da5);color:white;border:1px solid #ff69b9;border-radius:10px}
+.admin-shell table,.admin-main table{color:#fff0f7}
+.admin-shell th,.admin-main th{background:#2b1423;color:#ffb8da}
+.admin-shell td,.admin-main td{border-color:#43283a}
+.admin-shell a,.admin-main a{color:#ff9ccc}
+.admin-shell .page-head,.admin-main .page-head{border-color:var(--adm-line)}
+.admin-shell .eyebrow,.admin-main .eyebrow{color:#ff69b9}
+:focus-visible{outline:2px solid #ff69b9;outline-offset:3px}
