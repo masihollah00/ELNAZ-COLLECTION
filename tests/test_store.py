@@ -673,5 +673,32 @@ class StoreApiTests(unittest.TestCase):
         ]:
             self.assertIn(marker, response.data)
 
+
+    def test_product_page_shows_only_active_related_products_from_same_category(self):
+        same_category = Product(
+            sku="TEST-RELATED-1", slug="related-women-1", title="مانتو مکمل",
+            category="women", description="محصول مرتبط", price_toman=210000,
+            image_url="https://example.com/related.jpg", stock_quantity=3,
+            is_active=True, is_featured=True
+        )
+        other_category = Product(
+            sku="TEST-RELATED-2", slug="related-men-1", title="پیراهن مردانه",
+            category="men", description="دسته دیگر", price_toman=190000,
+            stock_quantity=5, is_active=True
+        )
+        hidden = Product(
+            sku="TEST-RELATED-3", slug="related-hidden", title="محصول پنهان",
+            category="women", description="منتشرنشده", price_toman=100000,
+            stock_quantity=5, is_active=False
+        )
+        db.session.add_all([same_category, other_category, hidden])
+        db.session.commit()
+        response = self.client.get("/product/test-product")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"related-women-1", response.data)
+        self.assertNotIn(b"related-men-1", response.data)
+        self.assertNotIn(b"related-hidden", response.data)
+        self.assertNotIn(b"test-product\"", response.data.split(b"related-products", 1)[-1])
+
 if __name__ == "__main__":
     unittest.main()
