@@ -710,6 +710,25 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn(b"category-feature-women", response.data)
         self.assertIn(b"category-feature-hair", response.data)
 
+
+    def test_cart_drawer_has_clear_control_and_accessible_expanded_state(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'id="clearCartButton"', response.data)
+        self.assertIn(b'aria-controls="cartDrawer"', response.data)
+        script = self.client.get("/static/js/store.js").get_data(as_text=True)
+        for marker in ["function clearCart()", "cart-is-open", "cartReturnFocus", "در حال بررسی قیمت و موجودی لحظه‌ای"]:
+            self.assertIn(marker, script)
+
+    def test_cart_precheckout_refreshes_prices_and_stock(self):
+        response = self.client.get("/static/js/store.js")
+        script = response.get_data(as_text=True)
+        self.assertIn('fetch("/api/v1/products/"+id)', script)
+        self.assertIn("priceChanged", script)
+        self.assertIn("موجودی", script)
+        self.assertIn("function renderCart()", script)
+        self.assertIn("cart-stock-note", script)
+
     def test_cart_and_checkout_experience_markup(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
