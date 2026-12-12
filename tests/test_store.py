@@ -1156,6 +1156,15 @@ class StoreApiTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200, path)
             self.assertIn(marker, response.data, path)
 
+    def test_original_brand_assets_are_served_and_used(self):
+        for path in ("/static/images/elnaz-original-logo.webp", "/static/images/elnaz-hero-campaign.webp"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertGreater(len(response.data), 1000, path)
+        homepage = self.client.get("/")
+        self.assertIn(b"images/elnaz-original-logo.webp", homepage.data)
+        self.assertIn(b"images/elnaz-hero-campaign.webp", homepage.data)
+
 if __name__ == "__main__":
     unittest.main()
 
