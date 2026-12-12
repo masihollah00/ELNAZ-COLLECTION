@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% block title %}امنیت و گزارش فعالیت‌ها{% endblock %}
 {% block content %}
-<div class="page-head audit-head">
+<div class="page-head audit-head"><div class="audit-actions"><a class="button" href="{{ url_for('admin_audit_export', days='30') }}">دریافت گزارش ۳۰ روز اخیر CSV</a><a class="button secondary" href="{{ url_for('admin_audit_export', days='all') }}">ت export کل گزارش‌ها</a></div>
   <div><p class="eyebrow">SECURITY & ACTIVITY</p><h1>مرکز امنیت و فعالیت‌ها</h1><p class="muted">آخرین ۲۵۰ رویداد مدیریتی ثبت‌شده</p></div>
 </div>
 <section class="audit-security-stats">
