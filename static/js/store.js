@@ -73,7 +73,20 @@ async function loadProducts(append=false){
     $("retryProducts")?.addEventListener("click",()=>loadProducts());
   }
 }
+let heroHighlightsReady=false;
+function renderHeroHighlights(){
+  const target=$("heroFeatureProducts"),fallback=$("heroVisualFallback");
+  if(!target||heroHighlightsReady)return;
+  const featured=state.products.filter(p=>p&&p.image_url&&Number.isSafeInteger(Number(p.id))).slice(0,3);
+  if(!featured.length)return;
+  target.dataset.count=String(featured.length);
+  target.innerHTML=featured.map((p,index)=>'<button type="button" class="hero-product hero-product-'+(index+1)+'" data-hero-product="'+Number(p.id)+'" aria-label="مشاهده '+escapeHtml(p.title)+'"><img src="'+escapeHtml(p.image_url)+'" alt="'+escapeHtml(p.title)+'" '+(index===0?'fetchpriority="high" loading="eager"':'loading="lazy"')+' decoding="async"><span>'+escapeHtml(p.title)+'</span><small>'+money(p.price_toman)+'</small></button>').join("");
+  target.querySelectorAll("[data-hero-product]").forEach(button=>button.addEventListener("click",()=>openProduct(Number(button.dataset.heroProduct))));
+  if(fallback)fallback.hidden=true;
+  heroHighlightsReady=true;
+}
 function renderProducts(){
+  renderHeroHighlights();
   const grid=$("productGrid");
   const shown=state.favoritesOnly?state.products.filter(p=>state.favorites.includes(p.id)):state.products;
   if(!shown.length){
