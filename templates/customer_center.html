@@ -12,7 +12,7 @@
 <body class="customer-center-page">
   <div class="editorial-topline">ELNAZ CUSTOMER EXPERIENCE <span>✦</span> YOUR PERSONAL SPACE</div>
   <header class="site-header info-site-header">
-    <a class="wordmark" href="/"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a>
+    <a class="wordmark" href="/"><img class="brand-logo-image" src="{{ url_for('static', filename='images/elnaz-original-logo.webp') }}" alt="لوگوی اصلی الناز کالکشن"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a>
     <nav class="info-nav"><a href="/">فروشگاه</a><a href="/support">پشتیبانی</a><a href="/pages/returns">شرایط بازگشت</a></nav>
     <a class="primary-link" href="/">بازگشت به فروشگاه ←</a>
   </header>
@@ -80,7 +80,7 @@
       <p class="customer-device-note">این نمای مشتری با اطلاعات سفارش تأیید می‌شود. علاقه‌مندی‌ها و مقایسه در مرورگر همین دستگاه نگهداری می‌شوند و هنوز بین دستگاه‌ها همگام‌سازی نمی‌شوند.</p>
     </section>
   </main>
-  <footer class="editorial-footer"><a class="wordmark footer-wordmark" href="/"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><span>© {{current_year}} ELNAZ COLLECTION</span><a href="/">بازگشت به فروشگاه ↑</a></footer>
+  <footer class="editorial-footer"><a class="wordmark footer-wordmark" href="/"><img class="brand-logo-image" src="{{ url_for('static', filename='images/elnaz-original-logo.webp') }}" alt="لوگوی اصلی الناز کالکشن"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><span>© {{current_year}} ELNAZ COLLECTION</span><a href="/">بازگشت به فروشگاه ↑</a></footer>
 <script>
 const $=id=>document.getElementById(id);
 const faNumber=value=>Number(value||0).toLocaleString("fa-IR");
