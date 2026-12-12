@@ -1328,6 +1328,11 @@ def admin_return_update(request_id):
     return redirect(url_for("admin_returns"))
 
 
+@app.get("/customer")
+def customer_center():
+    return render_template("customer_center.html", current_year=datetime.now(timezone.utc).year)
+
+
 @app.get("/support")
 def support_page():
     return render_template("support.html", current_year=datetime.now(timezone.utc).year)
