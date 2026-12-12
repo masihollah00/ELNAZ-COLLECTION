@@ -2145,8 +2145,8 @@ def admin_backup_restore():
             allowed_columns = {column.name: column for column in table.columns}
             normalized_rows = []
             for row in rows:
-                if not isinstance(row, dict) or not set(row).issubset(allowed_columns):
-                    raise ValueError("ساختار یکی از رکوردهای فایل پشتیبان معتبر نیست.")
+                if not isinstance(row, dict) or set(row) != set(allowed_columns):
+                    raise ValueError("ساختار یکی از رکوردهای فایل پشتیبان با ستون‌های فعلی یکسان نیست.")
                 normalized = {}
                 for name, value in row.items():
                     column = allowed_columns[name]
@@ -2181,10 +2181,8 @@ def admin_backup_restore():
                 rows = prepared[table.name]
                 if rows:
                     connection.execute(table.insert(), rows)
-
-        if db.engine.dialect.name == "postgresql":
-            preparer = db.engine.dialect.identifier_preparer
-            with db.engine.begin() as connection:
+            if db.engine.dialect.name == "postgresql":
+                preparer = db.engine.dialect.identifier_preparer
                 for table in db.metadata.sorted_tables:
                     for column in table.primary_key.columns:
                         if getattr(column.type, "python_type", None) is int and getattr(column, "autoincrement", False):
@@ -2194,7 +2192,7 @@ def admin_backup_restore():
                                 f"SELECT setval(pg_get_serial_sequence(:table_name, :column_name), "
                                 f"COALESCE(MAX({column_name}), 1), MAX({column_name}) IS NOT NULL) "
                                 f"FROM {table_name}"
-                            ), {"table_name": table.name, "column_name": column.name})
+                            ), {"table_name": table.fullname, "column_name": column.name})
         db.session.remove()
         write_audit("database_backup_restored", "database",
                     details=f"Owner restored a validated snapshot containing {total_rows} rows.")
