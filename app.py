@@ -2166,7 +2166,7 @@ def product_page(slug):
     reviews = ProductReview.query.filter_by(product_id=product.id, status="approved").order_by(ProductReview.created_at.desc()).limit(30).all()
     review_count = ProductReview.query.filter_by(product_id=product.id, status="approved").count()
     average_rating = db.session.query(db.func.avg(ProductReview.rating)).filter_by(product_id=product.id, status="approved").scalar() or 0
-    related_categories = ["underwear", "kids"] if product.category in {"underwear", "kids"} else [product.category]
+    related_categories = [product.category]
     related_products = (Product.query.filter(
         Product.is_active.is_(True),
         Product.id != product.id,
@@ -2200,7 +2200,6 @@ def sitemap():
     root = request.url_root.rstrip("/")
     urls = [root + "/", root + "/pages/shipping", root + "/pages/returns",
             root + "/pages/privacy", root + "/pages/terms", root + "/pages/about"]
-    urls.extend(root + url_for("product_page", slug=p.slug) for p in Product.query.filter_by(is_active=True).all())
     products = Product.query.filter_by(is_active=True).order_by(Product.created_at.desc()).all()
     entries = "".join("<url><loc>" + escape(url) + "</loc></url>" for url in urls)
     product_entries = []
