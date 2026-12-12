@@ -120,3 +120,27 @@ The page also replaces generic decorative editorial tiles with a brand manifesto
 - Fixed a duplicated shop-section opening tag in the homepage template.
 - Expanded the owner audit page with an explicit anti-sabotage and suspicious-activity notice. The notice distinguishes logged events from confirmed attacks.
 - Added regression coverage for homepage theme delivery, template structure, and the public security information page.
+
+
+## Finalization audit (2026-12-12)
+The repository includes the following implemented application areas, backed by Flask routes, templates, database models, and regression tests:
+- Persian RTL storefront, category browsing, search, sorting, product detail, variant validation, stock-aware cart and checkout.
+- Customer center, verified customer profile and addresses, order tracking and status notifications.
+- Coupons, loyalty points, support tickets and replies, verified-purchase reviews and moderation, returns/exchanges.
+- Owner-only administration for products, CSV import/export, bulk catalog operations, orders, shipment tracking, customers, promotions, analytics, settings, audit logs, and manual JSON backup.
+- Security controls including CSRF protection on protected forms, rate limiting on sensitive endpoints, secure session settings, response security headers, audit events, and a suspicious-login warning threshold.
+- Sitemap, robots rules, canonical/social metadata, and structured product metadata.
+- A unified fuchsia/black visual layer is now linked to the homepage, product detail, customer center, support, returns, size guide, information pages, owner console, and owner login.
+
+### Explicit exclusions and items requiring external setup or real business data
+- SMS notifications are intentionally excluded.
+- Wallet functionality is intentionally excluded.
+- Payment gateway activation is postponed until the final launch stage.
+- The requested exact Elnaz Collection logo artwork and final campaign/hero photograph must be supplied as image assets and installed; text wordmarks or CSS artwork are not substitutes.
+- A 2,000-item catalog requires genuine product records, descriptions, variants, stock and licensed product photography. The import template is available; fabricated catalog entries are not shipped.
+- Custom domain, payment provider credentials, shipping-provider account/API, CDN configuration, and any marketplace/trust-mark integrations require the store owner's external accounts and verification.
+- Render production deployment and real transaction/backup-restore drills must be verified on the live service; a passing GitHub test run does not prove production readiness.
+- Infrastructure-level WAF, DDoS mitigation, distributed rate limiting, and automated off-site backup depend on host/provider configuration and are not represented as enabled by application code alone.
+
+### Release gate
+Do not label the store production-ready until the current GitHub Actions run passes, the latest commit is deployed to Render, and an owner-approved live checklist covers product image upload, variant purchase, stock reservation/release, coupon application, customer tracking, support, returns, backup download/restore, mobile layout, and access-control checks.
