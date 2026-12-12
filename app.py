@@ -605,6 +605,95 @@ def create_order():
     }), 201
 
 
+@app.post("/api/v1/customer/overview")
+@limiter.limit("5 per minute")
+def customer_overview():
+    data = request.get_json(silent=True) or {}
+    order_number = str(data.get("order_number", "")).strip().upper()[:32]
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
+    if not order_number or len(phone) < 7:
+        return jsonify({"error": "کد سفارش و شماره تماس معتبر را وارد کنید."}), 400
+    verified = Order.query.filter_by(order_number=order_number, phone=phone).first()
+    if not verified:
+        return jsonify({"error": "اطلاعات واردشده با سفارش ثبت‌شده مطابقت ندارد."}), 404
+
+    orders = Order.query.filter_by(phone=phone).order_by(
+        Order.created_at.desc(), Order.id.desc()
+    ).limit(25).all()
+    order_rows = []
+    for order in orders:
+        try:
+            items = json.loads(order.items_json or "[]")
+        except (TypeError, ValueError):
+            items = []
+        if not isinstance(items, list):
+            items = []
+        events = OrderStatusEvent.query.filter_by(
+            order_id=order.id, customer_visible=True
+        ).order_by(OrderStatusEvent.created_at.asc(), OrderStatusEvent.id.asc()).limit(30).all()
+        order_rows.append({
+            "order_number": order.order_number,
+            "status": order.status,
+            "status_label": ORDER_STATUSES.get(order.status, "در حال بررسی"),
+            "created_at": order.created_at.isoformat(),
+            "total_toman": order.total_toman,
+            "subtotal_toman": order.subtotal_toman,
+            "discount_toman": order.discount_toman,
+            "shipping_toman": order.shipping_toman,
+            "shipping_provider": order.shipping_provider or "",
+            "tracking_code": order.tracking_code or "",
+            "tracking_url": order.tracking_url or "",
+            "shipped_at": order.shipped_at.isoformat() if order.shipped_at else None,
+            "delivery_note": order.delivery_note or "",
+            "items": [{
+                "title": str(item.get("title", "محصول"))[:160],
+                "quantity": max(0, int(item.get("quantity", 0) or 0)),
+                "size": str(item.get("size", ""))[:30],
+                "color": str(item.get("color", ""))[:40],
+                "unit_price_toman": max(0, int(item.get("unit_price_toman", 0) or 0))
+            } for item in items if isinstance(item, dict)][:40],
+            "events": [{
+                "title": event.title, "message": event.message,
+                "created_at": event.created_at.isoformat()
+            } for event in events]
+        })
+
+    returns = ReturnRequest.query.filter_by(phone=phone).order_by(
+        ReturnRequest.created_at.desc()
+    ).limit(20).all()
+    tickets = SupportTicket.query.filter_by(phone=phone).order_by(
+        SupportTicket.updated_at.desc()
+    ).limit(20).all()
+    loyalty = LoyaltyAccount.query.filter_by(phone=phone).first()
+    return jsonify({
+        "customer_name": verified.customer_name,
+        "verified_by_order": verified.order_number,
+        "order_count": len(orders),
+        "orders": order_rows,
+        "returns": [{
+            "request_number": f"RET-{item.id:06d}",
+            "order_number": item.order_number,
+            "request_type": "مرجوعی" if item.request_type == "return" else "تعویض",
+            "reason": item.reason,
+            "status": item.status,
+            "status_label": RETURN_STATUSES.get(item.status, "در حال بررسی"),
+            "created_at": item.created_at.isoformat(),
+            "admin_note": item.admin_note or ""
+        } for item in returns],
+        "tickets": [{
+            "ticket_number": ticket.ticket_number,
+            "subject": ticket.subject,
+            "status": ticket.status,
+            "status_label": SUPPORT_STATUSES.get(ticket.status, "در حال بررسی"),
+            "updated_at": ticket.updated_at.isoformat()
+        } for ticket in tickets],
+        "loyalty": {
+            "points": loyalty.points if loyalty else 0,
+            "lifetime_points": loyalty.lifetime_points if loyalty else 0
+        }
+    }), 200
+
+
 @app.post("/api/v1/orders/track")
 @limiter.limit("8 per minute")
 def track_order():
