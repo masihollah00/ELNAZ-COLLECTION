@@ -1991,7 +1991,18 @@ def sitemap():
     urls = [root + "/", root + "/pages/shipping", root + "/pages/returns",
             root + "/pages/privacy", root + "/pages/terms", root + "/pages/about"]
     urls.extend(root + url_for("product_page", slug=p.slug) for p in Product.query.filter_by(is_active=True).all())
+    products = Product.query.filter_by(is_active=True).order_by(Product.created_at.desc()).all()
     entries = "".join("<url><loc>" + escape(url) + "</loc></url>" for url in urls)
+    product_entries = []
+    for product in products:
+        loc = escape(root + url_for("product_page", slug=product.slug))
+        lastmod = product.created_at
+        if lastmod and lastmod.tzinfo is None:
+            lastmod = lastmod.replace(tzinfo=timezone.utc)
+        lastmod_text = lastmod.astimezone(timezone.utc).date().isoformat() if lastmod else ""
+        modified = "<lastmod>" + lastmod_text + "</lastmod>" if lastmod_text else ""
+        product_entries.append("<url><loc>" + loc + "</loc>" + modified + "</url>")
+    entries += "".join(product_entries)
     xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + entries + '</urlset>'
     return Response(xml, mimetype="application/xml")
 
