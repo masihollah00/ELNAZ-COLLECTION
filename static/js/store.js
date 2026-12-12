@@ -1,6 +1,7 @@
 const state = {
   category:"all", search:"", sort:"newest", page:1, pages:1, products:[],
-  cart:loadCart(), favorites:loadFavorites(), compare:loadCompare(), favoritesOnly:false
+  cart:loadCart(), favorites:loadFavorites(), compare:loadCompare(), favoritesOnly:false,
+  minPrice:"", maxPrice:"", availability:"all", discountOnly:false
 };
 const $ = (id) => document.getElementById(id);
 const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
@@ -15,6 +16,36 @@ function saveFavorites(){try{localStorage.setItem("elnaz-favorites",JSON.stringi
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderFavoriteCount(){$("favoriteCount").textContent=faNumber(state.favorites.length);$("favoritesToggle").classList.toggle("active",state.favoritesOnly)}
 function renderCompareCount(){$("compareCount").textContent=faNumber(state.compare.length);$("compareToggle").classList.toggle("active",state.compare.length>0)}
+function updateCatalogFilterSummary(total){
+  const active=[];
+  if(state.search)active.push("جست‌وجو: "+state.search);
+  if(state.minPrice!=="")active.push("از "+faNumber(state.minPrice)+" تومان");
+  if(state.maxPrice!=="")active.push("تا "+faNumber(state.maxPrice)+" تومان");
+  if(state.availability==="in_stock")active.push("فقط موجود");
+  if(state.availability==="out_of_stock")active.push("فقط ناموجود");
+  if(state.discountOnly)active.push("تخفیف‌دار");
+  if(state.category!=="all")active.push(({women:"زنانه",men:"مردانه",underwear:"لباس زیر",hair_accessories:"اکسسوری مو"}[state.category]||"دسته‌بندی"));
+  $("catalogFilterSummary").textContent=(active.length?active.join(" · ")+" — ":"بدون فیلتر اضافی — ")+faNumber(total)+" نتیجه";
+}
+function applyCatalogFilters(){
+  state.minPrice=$("minPrice").value.trim();
+  state.maxPrice=$("maxPrice").value.trim();
+  state.availability=$("availabilityFilter").value;
+  state.discountOnly=$("discountOnly").checked;
+  if(state.minPrice&&state.maxPrice&&Number(state.minPrice)>Number(state.maxPrice)){
+    const oldMin=state.minPrice;state.minPrice=state.maxPrice;state.maxPrice=oldMin;
+    $("minPrice").value=state.minPrice;$("maxPrice").value=state.maxPrice;
+  }
+  state.page=1;state.products=[];loadProducts();
+}
+function clearCatalogFilters(){
+  state.search="";state.minPrice="";state.maxPrice="";state.availability="all";state.discountOnly=false;
+  state.category="all";state.sort="newest";state.favoritesOnly=false;state.page=1;state.products=[];
+  $("searchInput").value="";$("minPrice").value="";$("maxPrice").value="";
+  $("availabilityFilter").value="all";$("discountOnly").checked=false;$("sortSelect").value="newest";
+  document.querySelectorAll(".category-tab").forEach(b=>b.classList.toggle("active",b.dataset.category==="all"));
+  renderFavoriteCount();loadProducts();
+}
 async function loadProducts(append=false){
   const grid=$("productGrid");
   if(!append)grid.innerHTML='<div class="catalog-empty"><span class="empty-mark">EC</span><h3>در حال دریافت مجموعه...</h3></div>';
@@ -22,11 +53,16 @@ async function loadProducts(append=false){
   if(state.favoritesOnly)params.set("ids",state.favorites.join(","));
   if(state.category!=="all")params.set("category",state.category);
   if(state.search)params.set("q",state.search);
+  if(state.minPrice!=="")params.set("min_price",state.minPrice);
+  if(state.maxPrice!=="")params.set("max_price",state.maxPrice);
+  if(state.availability!=="all")params.set("availability",state.availability);
+  if(state.discountOnly)params.set("discount_only","1");
   try{
     const response=await fetch("/api/v1/products?"+params.toString());
     if(!response.ok)throw new Error("catalog");
     const data=await response.json();state.pages=data.pages;state.products=append?state.products.concat(data.items):data.items;
     renderProducts();$("resultCount").textContent=faNumber(data.total)+" محصول";
+    updateCatalogFilterSummary(data.total);
     $("loadMore").hidden=state.page>=state.pages;
   }catch{
     grid.innerHTML='<div class="catalog-empty"><span class="empty-mark">EC</span><h3>ارتباط با فروشگاه برقرار نشد</h3><p>لطفاً اتصال اینترنت را بررسی و دوباره تلاش کنید.</p><button class="text-button" id="retryProducts">تلاش دوباره ←</button></div>';
@@ -116,8 +152,11 @@ function openCart(){$("cartDrawer").classList.add("open");$("drawerBackdrop").cl
 function closeCart(){$("cartDrawer").classList.remove("open");$("drawerBackdrop").classList.remove("open");$("cartDrawer").setAttribute("aria-hidden","true")}
 function chooseCategory(category){state.category=category;state.page=1;state.products=[];state.favoritesOnly=false;document.querySelectorAll(".category-tab").forEach(b=>b.classList.toggle("active",b.dataset.category===category));renderFavoriteCount();loadProducts()}
 let searchTimer;
-$("searchInput").addEventListener("input",e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.search=e.target.value.trim();state.page=1;state.products=[];loadProducts()},300)});
+$("searchInput").addEventListener("input",e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.search=e.target.value.trim();state.page=1;state.products=[];loadProducts()},350)});
+$("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){clearTimeout(searchTimer);state.search=e.target.value.trim();state.page=1;state.products=[];loadProducts()}});
 $("sortSelect").addEventListener("change",e=>{state.sort=e.target.value;state.page=1;state.products=[];loadProducts()});
+["minPrice","maxPrice","availabilityFilter","discountOnly"].forEach(id=>$(id).addEventListener(id==="discountOnly"||id==="availabilityFilter"?"change":"change",applyCatalogFilters));
+$("clearCatalogFilters").addEventListener("click",clearCatalogFilters);
 document.querySelectorAll(".category-tab").forEach(b=>b.addEventListener("click",()=>chooseCategory(b.dataset.category)));
 document.querySelectorAll(".category-feature").forEach(b=>b.addEventListener("click",()=>{chooseCategory(b.dataset.category);$("shop").scrollIntoView({behavior:"smooth"});}));
 document.querySelectorAll(".main-nav [data-category]").forEach(a=>a.addEventListener("click",()=>chooseCategory(a.dataset.category)));
