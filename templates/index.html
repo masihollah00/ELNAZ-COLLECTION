@@ -82,10 +82,24 @@
           <button class="category-tab" data-category="hair_accessories">اکسسوری مو</button>
         </div>
         <div class="toolbar-right">
-          <label class="search-field"><span>⌕</span><input id="searchInput" type="search" placeholder="جست‌وجوی محصول..." aria-label="جست‌وجوی محصول"></label>
-          <select id="sortSelect" aria-label="مرتب‌سازی"><option value="newest">جدیدترین</option><option value="price_asc">ارزان‌ترین</option><option value="price_desc">گران‌ترین</option><option value="featured">منتخب فروشگاه</option></select>
+          <label class="search-field"><span>⌕</span><input id="searchInput" type="search" placeholder="جست‌وجوی نام، شناسه یا توضیحات..." aria-label="جست‌وجوی محصول"></label>
+          <select id="sortSelect" aria-label="مرتب‌سازی">
+            <option value="newest">جدیدترین</option><option value="price_asc">ارزان‌ترین</option>
+            <option value="price_desc">گران‌ترین</option><option value="featured">منتخب فروشگاه</option>
+            <option value="name_asc">نام: الف تا ی</option><option value="stock_desc">بیشترین موجودی</option>
+          </select>
         </div>
       </div>
+      <div class="catalog-filters" aria-label="فیلترهای پیشرفته">
+        <label>حداقل قیمت <span><input id="minPrice" type="number" min="0" max="1000000000000" step="1000" inputmode="numeric" placeholder="از"> تومان</span></label>
+        <label>حداکثر قیمت <span><input id="maxPrice" type="number" min="0" max="1000000000000" step="1000" inputmode="numeric" placeholder="تا"> تومان</span></label>
+        <label>وضعیت کالا
+          <select id="availabilityFilter"><option value="all">همه کالاها</option><option value="in_stock">فقط موجود</option><option value="out_of_stock">فقط ناموجود</option></select>
+        </label>
+        <label class="sale-filter"><input id="discountOnly" type="checkbox"> فقط تخفیف‌دارها</label>
+        <button type="button" id="clearCatalogFilters" class="clear-catalog-filters">پاک‌کردن فیلترها ×</button>
+      </div>
+      <p class="catalog-filter-summary" id="catalogFilterSummary" aria-live="polite">در حال نمایش مجموعه</p>
       <div class="product-grid" id="productGrid">
         <div class="catalog-empty"><span class="empty-mark">EC</span><h3>هنوز محصولی برای نمایش منتشر نشده</h3><p>به‌محض انتشار محصولات، اینجا می‌توانی مجموعه را ببینی و بر اساس دسته، قیمت و سلیقه جست‌وجو کنی.</p></div>
       </div>
