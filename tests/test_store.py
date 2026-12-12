@@ -961,5 +961,47 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn(b"/product/test-product", response.data)
         self.assertIn(b"<lastmod>", response.data)
 
+    def test_sitemap_lists_each_active_product_once_and_excludes_inactive(self):
+        hidden = Product(
+            sku="SITEMAP-HIDDEN", slug="sitemap-hidden", title="محصول پنهان",
+            category="women", description="منتشرنشده", price_toman=99000,
+            stock_quantity=0, is_active=False
+        )
+        visible = Product(
+            sku="SITEMAP-VISIBLE", slug="sitemap-visible", title="محصول فعال",
+            category="men", description="منتشرشده", price_toman=119000,
+            stock_quantity=2, is_active=True
+        )
+        db.session.add_all([hidden, visible])
+        db.session.commit()
+        response = self.client.get("/sitemap.xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data.count(b"/product/test-product"), 1)
+        self.assertEqual(response.data.count(b"/product/sitemap-visible"), 1)
+        self.assertNotIn(b"/product/sitemap-hidden", response.data)
+
+    def test_underwear_related_products_do_not_mix_legacy_kids_category(self):
+        underwear = Product(
+            sku="UNDERWEAR-RELATED", slug="underwear-related", title="لباس زیر مرتبط",
+            category="underwear", description="هم‌دسته", price_toman=89000,
+            stock_quantity=2, is_active=True
+        )
+        legacy_kids = Product(
+            sku="KIDS-LEGACY", slug="kids-legacy", title="محصول دسته قدیمی",
+            category="kids", description="دسته قدیمی", price_toman=79000,
+            stock_quantity=2, is_active=True
+        )
+        current = Product(
+            sku="UNDERWEAR-CURRENT", slug="underwear-current", title="لباس زیر اصلی",
+            category="underwear", description="محصول اصلی", price_toman=99000,
+            stock_quantity=2, is_active=True
+        )
+        db.session.add_all([underwear, legacy_kids, current])
+        db.session.commit()
+        response = self.client.get("/product/underwear-current")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"underwear-related", response.data)
+        self.assertNotIn(b"kids-legacy", response.data)
+
 if __name__ == "__main__":
     unittest.main()
