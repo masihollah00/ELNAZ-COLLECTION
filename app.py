@@ -1054,20 +1054,33 @@ def admin_customers():
                            total_points=sum(r["points"] for r in grouped.values()))
 
 
-@app.get("/admin/customers/<int:account_id>")
+@app.get("/admin/customer")
 @owner_required
-def admin_customer_detail(account_id):
-    account = db.session.get(LoyaltyAccount, account_id)
-    if not account:
+def admin_customer_detail():
+    phone = normalize_digits(request.args.get("phone", "")).strip()
+    if not phone:
         abort(404)
-    orders = Order.query.filter_by(phone=account.phone).order_by(Order.created_at.desc()).limit(100).all()
-    return render_template("admin_customer_detail.html", account=account, orders=orders)
+    account = LoyaltyAccount.query.filter_by(phone=phone).first()
+    orders = Order.query.filter_by(phone=phone).order_by(Order.created_at.desc()).limit(100).all()
+    if not orders and not account:
+        abort(404)
+    customer_name = account.customer_name if account else (orders[0].customer_name if orders else "")
+    return render_template("admin_customer_detail.html", account=account, orders=orders,
+                           phone=phone, customer_name=customer_name)
 
 
-@app.post("/admin/customers/<int:account_id>/points")
+@app.post("/admin/customer/points")
 @owner_required
-def admin_customer_points(account_id):
-    account = db.session.get(LoyaltyAccount, account_id)
+def admin_customer_points():
+    phone = normalize_digits(request.form.get("phone", "")).strip()
+    account = LoyaltyAccount.query.filter_by(phone=phone).first()
+    if account is None and phone:
+        latest_order = Order.query.filter_by(phone=phone).order_by(Order.created_at.desc()).first()
+        if latest_order:
+            account = LoyaltyAccount(phone=phone, customer_name=latest_order.customer_name,
+                                     points=0, lifetime_points=0)
+            db.session.add(account)
+            db.session.flush()
     if not account:
         abort(404)
     try:
@@ -1088,7 +1101,7 @@ def admin_customer_points(account_id):
     except (ValueError, TypeError) as exc:
         db.session.rollback()
         flash(str(exc), "error")
-    return redirect(url_for("admin_customer_detail", account_id=account.id))
+    return redirect(url_for("admin_customer_detail", phone=account.phone))
 
 
 @app.get("/admin/coupons")
