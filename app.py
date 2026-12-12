@@ -7,7 +7,8 @@ import os
 import re
 import secrets
 from urllib.parse import urlparse
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, date, time, timezone, timedelta
+from decimal import Decimal
 from functools import wraps
 
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
@@ -2096,6 +2097,116 @@ def admin_database_backup():
     response.headers["Pragma"] = "no-cache"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+
+@app.get("/admin/backup/restore")
+@owner_required
+def admin_backup_restore_page():
+    return render_template("admin_backup.html")
+
+
+@app.post("/admin/backup/restore")
+@owner_required
+@limiter.limit("2 per hour")
+def admin_backup_restore():
+    """Restore a complete, schema-matched application snapshot in one transaction."""
+    uploaded = request.files.get("backup_file")
+    if not uploaded or not uploaded.filename.lower().endswith(".json"):
+        flash("فایل JSON نسخه پشتیبان را انتخاب کنید.", "error")
+        return redirect(url_for("admin_backup_restore_page"))
+    raw = uploaded.stream.read(45 * 1024 * 1024 + 1)
+    if len(raw) > 45 * 1024 * 1024:
+        flash("حجم نسخه پشتیبان بیش از حد مجاز است.", "error")
+        return redirect(url_for("admin_backup_restore_page"))
+    if request.form.get("confirm_restore", "") != "بازیابی کامل پایگاه داده":
+        flash("برای تأیید عملیات، عبارت مشخص‌شده را دقیق وارد کنید.", "error")
+        return redirect(url_for("admin_backup_restore_page"))
+    try:
+        payload = json.loads(raw.decode("utf-8-sig"))
+        if not isinstance(payload, dict) or payload.get("format") != "elnaz-collection-database-backup" or payload.get("format_version") != 1:
+            raise ValueError("ساختار یا نسخه فایل پشتیبان پشتیبانی نمی‌شود.")
+        tables_payload = payload.get("tables")
+        counts_payload = payload.get("table_counts")
+        expected_tables = set(db.metadata.tables)
+        if not isinstance(tables_payload, dict) or set(tables_payload) != expected_tables:
+            raise ValueError("فایل پشتیبان متعلق به ساختار فعلی پایگاه داده نیست.")
+        if not isinstance(counts_payload, dict):
+            raise ValueError("اطلاعات کنترل تعداد رکوردها معتبر نیست.")
+        total_rows = 0
+        prepared = {}
+        for table in db.metadata.sorted_tables:
+            rows = tables_payload.get(table.name)
+            if not isinstance(rows, list) or counts_payload.get(table.name) != len(rows):
+                raise ValueError("تعداد رکوردهای فایل پشتیبان با اطلاعات کنترل یکسان نیست.")
+            total_rows += len(rows)
+            if total_rows > 250000:
+                raise ValueError("تعداد رکوردهای فایل پشتیبان از سقف ایمن بیشتر است.")
+            allowed_columns = {column.name: column for column in table.columns}
+            normalized_rows = []
+            for row in rows:
+                if not isinstance(row, dict) or not set(row).issubset(allowed_columns):
+                    raise ValueError("ساختار یکی از رکوردهای فایل پشتیبان معتبر نیست.")
+                normalized = {}
+                for name, value in row.items():
+                    column = allowed_columns[name]
+                    if value is not None:
+                        try:
+                            python_type = column.type.python_type
+                        except (AttributeError, NotImplementedError):
+                            python_type = str
+                        if python_type is datetime:
+                            value = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+                            if not getattr(column.type, "timezone", False) and value.tzinfo:
+                                value = value.replace(tzinfo=None)
+                        elif python_type is date:
+                            value = date.fromisoformat(str(value))
+                        elif python_type is time:
+                            value = time.fromisoformat(str(value))
+                        elif python_type is Decimal:
+                            value = Decimal(str(value))
+                        elif python_type is bool:
+                            if not isinstance(value, bool):
+                                raise ValueError("مقدار منطقی در فایل پشتیبان معتبر نیست.")
+                        elif python_type in (int, float, str):
+                            value = python_type(value)
+                    normalized[name] = value
+                normalized_rows.append(normalized)
+            prepared[table.name] = normalized_rows
+
+        with db.engine.begin() as connection:
+            for table in reversed(db.metadata.sorted_tables):
+                connection.execute(table.delete())
+            for table in db.metadata.sorted_tables:
+                rows = prepared[table.name]
+                if rows:
+                    connection.execute(table.insert(), rows)
+
+        if db.engine.dialect.name == "postgresql":
+            preparer = db.engine.dialect.identifier_preparer
+            with db.engine.begin() as connection:
+                for table in db.metadata.sorted_tables:
+                    for column in table.primary_key.columns:
+                        if getattr(column.type, "python_type", None) is int and getattr(column, "autoincrement", False):
+                            table_name = preparer.quote(table.name)
+                            column_name = preparer.quote(column.name)
+                            connection.execute(text(
+                                f"SELECT setval(pg_get_serial_sequence(:table_name, :column_name), "
+                                f"COALESCE(MAX({column_name}), 1), MAX({column_name}) IS NOT NULL) "
+                                f"FROM {table_name}"
+                            ), {"table_name": table.name, "column_name": column.name})
+        db.session.remove()
+        write_audit("database_backup_restored", "database",
+                    details=f"Owner restored a validated snapshot containing {total_rows} rows.")
+        flash(f"بازیابی نسخه پشتیبان با موفقیت انجام شد؛ {total_rows} رکورد بازیابی شد.", "success")
+    except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError, OverflowError) as exc:
+        db.session.rollback()
+        flash(str(exc) or "فایل پشتیبان معتبر نیست؛ هیچ تغییری اعمال نشد.", "error")
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Database backup restore failed; transaction rolled back")
+        flash("بازیابی انجام نشد و تراکنش بازگردانی شد؛ ساختار پایگاه داده و نسخه پشتیبان را بررسی کنید.", "error")
+    return redirect(url_for("admin_backup_restore_page"))
 
 
 @app.get("/admin/settings")
