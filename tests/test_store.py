@@ -662,5 +662,16 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn("پیگیری همین سفارش".encode(), response.data)
         self.assertIn(b"aria-label", response.data)
 
+
+    def test_product_page_gallery_lightbox_controls_and_accessibility(self):
+        response = self.client.get("/product/test-product")
+        self.assertEqual(response.status_code, 200)
+        for marker in [
+            b"openProductLightbox", b"productLightbox", b"lightboxPrev",
+            b"lightboxNext", b"closeProductLightbox", b"aria-pressed",
+            b"zoom-hint", b"ArrowLeft"
+        ]:
+            self.assertIn(marker, response.data)
+
 if __name__ == "__main__":
     unittest.main()
