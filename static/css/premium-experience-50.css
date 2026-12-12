@@ -3,7 +3,7 @@
 /* 02 */ body{ text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 /* 03 */ img{max-width:100%}
 /* 04 */ button{touch-action:manipulation}
-/* 05 */ :where(button,a,input,select,textarea){transition-color:.18s ease}
+/* 05 */ :where(button,a,input,select,textarea){transition:color .18s ease}
 /* 06 */ :where(.primary-link,.solid-button,.solid-button:visited){text-decoration:none}
 /* 07 */ .site-header{backdrop-filter:saturate(1.08)}
 /* 08 */ .wordmark{white-space:nowrap}
