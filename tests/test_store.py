@@ -464,5 +464,10 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn("کیفیت محصول مناسب بود.".encode(), visible.data)
 
 
+    def test_size_guide_page_renders(self):
+        response = self.client.get("/size-guide")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("راهنمای انتخاب".encode(), response.data)
+
 if __name__ == "__main__":
     unittest.main()
