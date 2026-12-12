@@ -2102,6 +2102,8 @@ def admin_database_backup():
 @owner_required
 def admin_settings():
     settings = {
+        "اطلاعات ورود مدیر": bool(os.environ.get("ADMIN_USERNAME") and os.environ.get("ADMIN_PASSWORD")),
+        "کوکی امن HTTPS": os.environ.get("COOKIE_SECURE", "true").lower() == "true",
         "Uploadcare": bool(os.environ.get("UPLOADCARE_PUBLIC_KEY")),
         "کلید پایدار نشست مدیر": bool(os.environ.get("SECRET_KEY")),
         "پایگاه داده": bool(os.environ.get("DATABASE_URL")),
