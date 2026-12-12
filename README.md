@@ -144,3 +144,5 @@ The repository includes the following implemented application areas, backed by F
 
 ### Release gate
 Do not label the store production-ready until the current GitHub Actions run passes, the latest commit is deployed to Render, and an owner-approved live checklist covers product image upload, variant purchase, stock reservation/release, coupon application, customer tracking, support, returns, backup download/restore, mobile layout, and access-control checks.
+
+- Owner-only audit CSV export with selectable 7/30/90-day or all-history range, no-store response headers, bounded rows, and spreadsheet-formula neutralization.
