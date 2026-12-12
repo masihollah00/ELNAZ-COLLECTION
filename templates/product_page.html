@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{ product.description[:155] if product.description else product.title }}">
-  <meta name="theme-color" content="#f7f4f0">
+  <meta name="theme-color" content="#211b1a">
   <meta property="og:type" content="product"><meta property="og:title" content="{{ product.title }} | ELNAZ COLLECTION">
   <meta property="og:description" content="{{ product.description[:180] if product.description else product.title }}">
   {% if product.image_url %}<meta property="og:image" content="{{ product.image_url }}">{% endif %}
@@ -11,49 +11,61 @@
   <title>{{ product.title }} | ELNAZ COLLECTION</title>
   <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
   <script type="application/ld+json">{{ {
-    "@context":"https://schema.org",
-    "@type":"Product",
-    "name":product.title,
-    "description":product.description,
-    "sku":product.sku,
+    "@context":"https://schema.org","@type":"Product","name":product.title,
+    "description":product.description,"sku":product.sku,
     "image":([product.image_url] if product.image_url else []) + gallery,
-    "offers":{
-      "@type":"Offer",
-      "priceCurrency":"IRR",
-      "price":product.price_toman * 10,
-      "availability":"https://schema.org/InStock" if product.stock_quantity > 0 else "https://schema.org/OutOfStock",
-      "url":request.url
-    }
+    "offers":{"@type":"Offer","priceCurrency":"IRR","price":product.price_toman * 10,
+      "availability":"https://schema.org/InStock" if product.stock_quantity > 0 else "https://schema.org/OutOfStock","url":request.url}
   }|tojson }}</script>
 </head>
 <body class="product-page">
-  <header class="site-header"><a class="wordmark" href="/"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><a class="primary-link" href="/#shop">بازگشت به مجموعه ←</a></header>
+  <div class="announcement product-announcement"><span>ELNAZ COLLECTION</span> · انتخابی برای سلیقه‌ای که جزئیات را می‌بیند</div>
+  <header class="site-header product-site-header">
+    <a class="wordmark" href="/" aria-label="صفحه اصلی الناز کالکشن"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a>
+    <a class="primary-link" href="/#shop">بازگشت به مجموعه <span aria-hidden="true">←</span></a>
+  </header>
   <main class="product-page-main">
+    <nav class="product-breadcrumb" aria-label="مسیر صفحه"><a href="/">خانه</a><span>/</span><a href="/#shop">مجموعه</a><span>/</span><span>{{ product.title }}</span></nav>
     <div class="product-page-gallery">
       {% set images = ([product.image_url] if product.image_url else []) + gallery %}
-      {% if images %}<img id="productPageMainImage" class="product-page-main-image" src="{{ images[0] }}" alt="{{ product.title }}">
-      <div class="product-page-thumbs">{% for image in images %}<button type="button" data-image="{{ image }}" aria-label="نمایش تصویر {{ loop.index }}"><img src="{{ image }}" alt=""></button>{% endfor %}</div>
-      {% else %}<div class="product-page-placeholder">ELNAZ COLLECTION</div>{% endif %}
+      {% if images %}
+      <div class="product-image-stage"><img id="productPageMainImage" class="product-page-main-image" src="{{ images[0] }}" alt="{{ product.title }}" fetchpriority="high"></div>
+      <div class="product-page-thumbs" aria-label="تصاویر دیگر محصول">{% for image in images %}<button type="button" data-image="{{ image }}" aria-label="نمایش تصویر {{ loop.index }}" class="{% if loop.first %}active{% endif %}"><img src="{{ image }}" alt=""></button>{% endfor %}</div>
+      {% else %}<div class="product-page-placeholder"><span>ELNAZ</span><small>COLLECTION</small></div>{% endif %}
     </div>
     <section class="product-page-info">
-      <p class="eyebrow">{{ {'women':'WOMEN','men':'MEN','kids':'KIDS'}.get(product.category,'COLLECTION') }}</p>
-      <h1>{{ product.title }}</h1><p class="product-page-sku">شناسه کالا: {{ product.sku }}</p>
-      <p class="product-page-description">{{ product.description or "توضیحی برای این محصول ثبت نشده است." }}</p>
-      <strong class="product-page-price">{% if product.compare_at_toman and product.compare_at_toman > product.price_toman %}<del>{{ "{:,}".format(product.compare_at_toman) }} تومان</del> {% endif %}{{ "{:,}".format(product.price_toman) }} تومان</strong>
-      <p class="detail-stock">{{ "موجود · " ~ product.stock_quantity ~ " عدد" if product.stock_quantity > 0 else "فعلاً ناموجود" }}</p>
+      <p class="eyebrow product-category-label">{{ {'women':'WOMEN','men':'MEN','kids':'KIDS','underwear':'UNDERWEAR','accessories':'ACCESSORIES'}.get(product.category,'ELNAZ EDIT') }}</p>
+      <h1>{{ product.title }}</h1>
+      <p class="product-page-sku">کد محصول: <span>{{ product.sku }}</span></p>
+      <div class="product-page-price-wrap">
+        <strong class="product-page-price">{% if product.compare_at_toman and product.compare_at_toman > product.price_toman %}<del>{{ "{:,}".format(product.compare_at_toman) }} تومان</del>{% endif %}{{ "{:,}".format(product.price_toman) }} <small>تومان</small></strong>
+        {% if product.compare_at_toman and product.compare_at_toman > product.price_toman %}<span class="product-saving">پیشنهاد ویژه</span>{% endif %}
+      </div>
+      <p class="detail-stock {% if product.stock_quantity <= 0 %}out-of-stock{% endif %}"><span class="stock-dot"></span>{{ "موجود در انبار · " ~ product.stock_quantity ~ " عدد" if product.stock_quantity > 0 else "در حال حاضر ناموجود" }}</p>
+      <div class="product-page-description">{{ product.description or "جزئیات این محصول به‌زودی تکمیل می‌شود." }}</div>
       {% if product.stock_quantity > 0 %}
-      <form id="productPageAdd">
-        {% if sizes %}<label class="variant-field">انتخاب سایز<select name="size" required><option value="">انتخاب کنید</option>{% for size in sizes %}<option value="{{ size }}">{{ size }}</option>{% endfor %}</select></label>{% endif %}
-        {% if colors %}<label class="variant-field">انتخاب رنگ<select name="color" required><option value="">انتخاب کنید</option>{% for color in colors %}<option value="{{ color }}">{{ color }}</option>{% endfor %}</select></label>{% endif %}
-        <button class="solid-button" type="submit">افزودن به سبد خرید</button>
-        <p id="productPageMessage" class="detail-error" role="status"></p>
+      <form id="productPageAdd" class="product-buy-form">
+        {% if sizes %}<label class="variant-field">سایز موردنظر<select name="size" required><option value="">انتخاب سایز</option>{% for size in sizes %}<option value="{{ size }}">{{ size }}</option>{% endfor %}</select></label>{% endif %}
+        {% if colors %}<label class="variant-field">رنگ موردنظر<select name="color" required><option value="">انتخاب رنگ</option>{% for color in colors %}<option value="{{ color }}">{{ color }}</option>{% endfor %}</select></label>{% endif %}
+        <button class="solid-button product-add-button" type="submit">افزودن به سبد خرید <span aria-hidden="true">←</span></button>
+        <p id="productPageMessage" class="detail-error" role="status" aria-live="polite"></p>
       </form>
-      {% endif %}
-      <a class="product-page-back" href="/#shop">مشاهده سایر محصولات</a>
+      {% else %}<div class="product-unavailable">این محصول فعلاً قابل سفارش نیست.</div>{% endif %}
+      <div class="product-assurances">
+        <div><span>۰۱</span><p><b>انتخاب با دقت</b><small>توضیحات و مشخصات هر محصول</small></p></div>
+        <div><span>۰۲</span><p><b>پشتیبانی خرید</b><small>راهنمایی پیش از ثبت سفارش</small></p></div>
+        <div><span>۰۳</span><p><b>تجربه‌ای ساده</b><small>مدیریت آسان سبد خرید</small></p></div>
+      </div>
+      <a class="product-page-back" href="/#shop">← بازگشت و مشاهده سایر انتخاب‌ها</a>
     </section>
   </main>
+  <footer class="info-footer">© {{ current_year if current_year is defined else 2026 }} ELNAZ COLLECTION · با احترام به انتخاب شما</footer>
   <script>
-    document.querySelectorAll("[data-image]").forEach(button=>button.addEventListener("click",()=>{document.getElementById("productPageMainImage").src=button.dataset.image}));
+    document.querySelectorAll("[data-image]").forEach(button=>button.addEventListener("click",()=>{
+      const main=document.getElementById("productPageMainImage");
+      if(main)main.src=button.dataset.image;
+      document.querySelectorAll("[data-image]").forEach(item=>item.classList.toggle("active",item===button));
+    }));
     const form=document.getElementById("productPageAdd");
     if(form)form.addEventListener("submit",event=>{
       event.preventDefault();
