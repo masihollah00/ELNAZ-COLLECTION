@@ -44,7 +44,33 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(response.get_json()["database"], "ok")
         self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
+        self.assertEqual(response.headers.get("Cross-Origin-Opener-Policy"), "same-origin")
+        self.assertEqual(response.headers.get("Cross-Origin-Resource-Policy"), "same-origin")
+        self.assertEqual(response.headers.get("X-Permitted-Cross-Domain-Policies"), "none")
+        self.assertIn("frame-src 'none'", response.headers.get("Content-Security-Policy", ""))
 
+
+
+    def test_security_information_page_and_developer_credit_render(self):
+        response = self.client.get("/pages/security")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        self.assertIn("امنیت و حفاظت سامانه", page)
+        self.assertIn("کدنویسی شده توسط مسیح هکرینگ", page)
+        self.assertIn("بدون مجوز", page)
+
+    def test_admin_login_post_requires_csrf_token(self):
+        response = self.client.post("/admin/login", data={
+            "username": "not-a-real-user", "password": "not-a-real-password"
+        })
+        self.assertEqual(response.status_code, 400)
+
+    def test_admin_login_page_sets_http_only_same_site_session_cookie(self):
+        response = self.client.get("/admin/login")
+        self.assertEqual(response.status_code, 200)
+        cookie = response.headers.get("Set-Cookie", "")
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("SameSite=Lax", cookie)
 
     def test_catalog_price_availability_discount_and_sort_filters(self):
         discounted = Product(
