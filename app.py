@@ -19,11 +19,15 @@ from sqlalchemy import or_, text
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(__name__)
+if not os.environ.get("SECRET_KEY"):
+    app.logger.warning("SECRET_KEY is not configured; sessions will be invalidated when the process restarts.")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_NAME="elnaz_admin_session",
+    SESSION_REFRESH_EACH_REQUEST=True,
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
     PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
     MAX_CONTENT_LENGTH=45 * 1024 * 1024,  # 8 images × 5 MB plus multipart overhead
@@ -248,6 +252,10 @@ def inject_template_helpers():
 
 @app.after_request
 def add_security_headers(response):
+    if request.path.startswith("/admin"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Vary"] = "Cookie"
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -539,10 +547,12 @@ def admin_login_post():
     password = os.environ.get("ADMIN_PASSWORD", "")
     entered_user, entered_pass = request.form.get("username", ""), request.form.get("password", "")
     if not username or not password:
+        write_audit("login_unconfigured", "admin", details="تلاش ورود در حالی که اطلاعات مدیر تنظیم نشده بود")
         flash("اطلاعات ورود مدیر در تنظیمات سرور تعریف نشده است.", "error")
         return redirect(url_for("admin_login"))
     valid = hmac.compare_digest(entered_user, username) and hmac.compare_digest(entered_pass, password)
     if not valid:
+        write_audit("login_failed", "admin", details="تلاش ناموفق برای ورود؛ اطلاعات ورود ثبت نشد")
         flash("نام کاربری یا رمز عبور صحیح نیست.", "error")
         return redirect(url_for("admin_login"))
     session.clear()
