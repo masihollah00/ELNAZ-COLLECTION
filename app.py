@@ -701,12 +701,60 @@ def customer_overview():
         SupportTicket.updated_at.desc()
     ).limit(20).all()
     loyalty = LoyaltyAccount.query.filter_by(phone=phone).first()
+    delivered_orders = [order for order in orders if order.status == "delivered"]
+    lifetime_spend = sum(max(0, int(order.total_toman or 0)) for order in delivered_orders)
+    average_order = round(lifetime_spend / len(delivered_orders)) if delivered_orders else 0
+    category_counts = {}
+    purchased_product_ids = set()
+    for order in delivered_orders:
+        try:
+            purchased_items = json.loads(order.items_json or "[]")
+        except (TypeError, ValueError):
+            purchased_items = []
+        if not isinstance(purchased_items, list):
+            continue
+        for purchased_item in purchased_items:
+            if not isinstance(purchased_item, dict):
+                continue
+            product_id = purchased_item.get("product_id")
+            try:
+                product_id = int(product_id)
+            except (TypeError, ValueError):
+                continue
+            purchased_product_ids.add(product_id)
+            purchased_product = db.session.get(Product, product_id)
+            if purchased_product:
+                category_counts[purchased_product.category] = category_counts.get(purchased_product.category, 0) + max(1, int(purchased_item.get("quantity", 1) or 1))
+    favorite_category = max(category_counts, key=category_counts.get) if category_counts else None
+    recommendations = []
+    if favorite_category:
+        recommendations = Product.query.filter(
+            Product.is_active.is_(True), Product.stock_quantity > 0,
+            Product.category == favorite_category
+        ).order_by(Product.is_featured.desc(), Product.created_at.desc(), Product.id.desc()).limit(4).all()
+    points_balance = loyalty.points if loyalty else 0
+    lifetime_points = loyalty.lifetime_points if loyalty else 0
     addresses = CustomerAddress.query.filter_by(phone=phone).order_by(
         CustomerAddress.is_default.desc(), CustomerAddress.updated_at.desc(),
         CustomerAddress.id.desc()
     ).limit(5).all()
     return jsonify({
-        "customer_name": verified.customer_name,
+        "customer_name": (loyalty.customer_name if loyalty and loyalty.customer_name else verified.customer_name),
+        "phone_masked": ("*" * max(0, len(phone) - 4)) + phone[-4:],
+        "profile": {"display_name": (loyalty.customer_name if loyalty and loyalty.customer_name else verified.customer_name)},
+        "insights": {
+            "delivered_order_count": len(delivered_orders),
+            "lifetime_spend_toman": lifetime_spend,
+            "average_delivered_order_toman": average_order,
+            "last_order_at": orders[0].created_at.isoformat() if orders else None,
+            "favorite_category": favorite_category,
+            "favorite_category_count": category_counts.get(favorite_category, 0) if favorite_category else 0
+        },
+        "recommendations": [{
+            "id": item.id, "title": item.title, "slug": item.slug,
+            "price_toman": item.price_toman, "image_url": item.image_url or "",
+            "category": item.category, "is_featured": bool(item.is_featured)
+        } for item in recommendations],
         "verified_by_order": verified.order_number,
         "order_count": len(orders),
         "orders": order_rows,
@@ -728,8 +776,9 @@ def customer_overview():
             "updated_at": ticket.updated_at.isoformat()
         } for ticket in tickets],
         "loyalty": {
-            "points": loyalty.points if loyalty else 0,
-            "lifetime_points": loyalty.lifetime_points if loyalty else 0
+            "points": points_balance,
+            "lifetime_points": lifetime_points,
+            "earned_per_10000_toman": 1
         },
         "addresses": [{
             "id": item.id, "label": item.label, "province": item.province,
@@ -737,6 +786,37 @@ def customer_overview():
             "postal_code": item.postal_code, "is_default": item.is_default
         } for item in addresses]
     }), 200
+
+
+@app.post("/api/v1/customer/profile")
+@limiter.limit("10 per minute")
+def update_customer_profile():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "اطلاعات پروفایل معتبر نیست."}), 400
+    order_number = str(data.get("order_number", "")).strip().upper()[:32]
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
+    if not order_number or len(phone) < 7 or not Order.query.filter_by(
+        order_number=order_number, phone=phone
+    ).first():
+        return jsonify({"error": "برای ویرایش پروفایل، کد سفارش و شماره تماس معتبر لازم است."}), 403
+    display_name = " ".join(str(data.get("display_name", "")).split())[:120]
+    if len(display_name) < 2:
+        return jsonify({"error": "نام نمایشی باید حداقل ۲ نویسه باشد."}), 400
+    account = LoyaltyAccount.query.filter_by(phone=phone).first()
+    if account is None:
+        latest_order = Order.query.filter_by(phone=phone).order_by(
+            Order.created_at.desc(), Order.id.desc()
+        ).first()
+        account = LoyaltyAccount(phone=phone, customer_name=display_name,
+                                 points=0, lifetime_points=0)
+        db.session.add(account)
+    else:
+        account.customer_name = display_name
+    account.updated_at = datetime.now(timezone.utc)
+    db.session.commit()
+    return jsonify({"message": "پروفایل با موفقیت به‌روزرسانی شد.",
+                    "display_name": account.customer_name}), 200
 
 
 def verified_customer_address_request(data):
