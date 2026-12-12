@@ -126,7 +126,11 @@ def upload_product_images(files):
         file_uuid = result.get("file") if isinstance(result, dict) else None
         if not isinstance(file_uuid, str) or not re.fullmatch(r"[0-9a-fA-F-]{36}", file_uuid):
             raise ValueError("پاسخ سرویس تصاویر معتبر نیست.")
-        uploaded.append(f"https://ucarecdn.com/{file_uuid}/")
+        cdn_base = os.environ.get("UPLOADCARE_CDN_BASE", "https://ucarecdn.com").strip().rstrip("/")
+        parsed_cdn = urlparse(cdn_base)
+        if parsed_cdn.scheme != "https" or not parsed_cdn.netloc or parsed_cdn.username or parsed_cdn.password:
+            raise ValueError("نشانی CDN تصاویر در تنظیمات Render معتبر نیست.")
+        uploaded.append(f"{cdn_base}/{file_uuid}/")
     return uploaded
 
 
