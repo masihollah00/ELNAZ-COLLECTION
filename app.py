@@ -750,7 +750,7 @@ def verified_customer_address_request(data):
 
 
 @app.post("/api/v1/customer/addresses")
-@limiter.limit("10 per minute")
+@limiter.limit("30 per minute")
 def save_customer_address():
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict):
@@ -802,7 +802,7 @@ def save_customer_address():
 
 
 @app.delete("/api/v1/customer/addresses/<int:address_id>")
-@limiter.limit("10 per minute")
+@limiter.limit("30 per minute")
 def delete_customer_address(address_id):
     data = request.get_json(silent=True) or {}
     _, phone = verified_customer_address_request(data)
