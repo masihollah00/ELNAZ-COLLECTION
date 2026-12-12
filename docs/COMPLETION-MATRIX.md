@@ -30,8 +30,8 @@ This document distinguishes implemented code from external setup and live-produc
 - [x] Payment gateway deferred to final launch stage.
 
 ## Not complete / requires assets, owner accounts, or production verification
-- [ ] Install the exact supplied Elnaz Collection logo artwork as a real image asset. The text wordmark is not the requested original logo.
-- [ ] Install the final campaign/hero photo supplied by the owner; do not replace it with generated stock imagery.
+- [x] Install the exact supplied Elnaz Collection logo artwork as `static/images/elnaz-original-logo.webp` and use it in storefront headers and footers.
+- [x] Install the supplied campaign hero asset as `static/images/elnaz-hero-campaign.webp` and place it in the homepage hero.
 - [ ] Populate at least 2,000 genuine products with correct photos, descriptions, sizes, colors, prices and stock. CSV template exists; do not fabricate products.
 - [ ] Verify Uploadcare public key, delivery/CDN base and real multi-image upload against the live Render service.
 - [ ] Verify backup restoration, not only backup download.
