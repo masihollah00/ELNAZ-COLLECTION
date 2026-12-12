@@ -1158,5 +1158,5 @@ class HomepageAndSecurityRegressionTests(unittest.TestCase):
     def test_security_information_page_includes_sabotage_and_intrusion_notice(self):
         response=self.client.get('/pages/security')
         self.assertEqual(response.status_code,200)
-        self.assertIn('هشدار امنیتی و خرابکاری'.encode(),response.data)
+        self.assertIn('پیام مستقیم به خرابکاران'.encode(),response.data)
         self.assertIn('مسیح هکرینگ'.encode(),response.data)
