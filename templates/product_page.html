@@ -105,10 +105,9 @@
         if(main)main.src=images[activeIndex];
         if(lightboxImage)lightboxImage.src=images[activeIndex];
         if(counter)counter.textContent=fa(activeIndex+1)+" / "+fa(images.length);
-        if(lightboxCounter)lightboxCounter.textContent=fa(activeiveIndex()+1)+" / "+fa(images.length);
+        if(lightboxCounter)lightboxCounter.textContent=fa(activeIndex+1)+" / "+fa(images.length);
         thumbs.forEach((button,i)=>{const active=i===activeIndex;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
       }
-      function activeiveIndex(){return activeIndex;}
       thumbs.forEach((button,i)=>button.addEventListener("click",()=>show(i)));
       document.getElementById("openProductLightbox")?.addEventListener("click",()=>{show(activeIndex);dialog?.showModal();});
       document.getElementById("closeProductLightbox")?.addEventListener("click",()=>dialog?.close());
