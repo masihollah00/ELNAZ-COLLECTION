@@ -2,7 +2,7 @@ import json
 import unittest
 from datetime import datetime, timezone
 
-from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent, SupportTicket, SupportMessage, ProductReview
+from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent, SupportTicket, SupportMessage, ProductReview, CustomerAddress
 
 
 class StoreApiTests(unittest.TestCase):
@@ -414,6 +414,101 @@ class StoreApiTests(unittest.TestCase):
         self.assertEqual(order.status, "preparing")
 
 
+
+    def _verified_customer_order(self, phone="09120000000"):
+        order = Order(
+            order_number="ELN-ADDRESS-001", customer_name="مشتری آزمایشی",
+            phone=phone, province="تهران", city="تهران",
+            address="نشانی اولیه آزمایشی", items_json="[]", total_toman=100000,
+            subtotal_toman=100000, status="pending"
+        )
+        db.session.add(order)
+        db.session.commit()
+        return order
+
+    def test_customer_addresses_require_matching_order_and_phone(self):
+        self._verified_customer_order()
+        response = self.client.post("/api/v1/customer/addresses", json={
+            "order_number": "ELN-ADDRESS-001", "phone": "09129999999",
+            "label": "خانه", "province": "تهران", "city": "تهران",
+            "address": "خیابان آزمایشی، پلاک ۱"
+        })
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(CustomerAddress.query.count(), 0)
+
+    def test_customer_address_create_update_default_and_delete(self):
+        self._verified_customer_order()
+        credentials = {"order_number": "ELN-ADDRESS-001", "phone": "09120000000"}
+        payload = {**credentials, "label": "خانه", "province": "تهران",
+                   "city": "تهران", "address": "خیابان نمونه، کوچه اول، پلاک ۱۲",
+                   "postal_code": "۱۲۳۴۵۶۷۸۹۰"}
+        created = self.client.post("/api/v1/customer/addresses", json=payload)
+        self.assertEqual(created.status_code, 201)
+        first = created.get_json()["address"]
+        self.assertTrue(first["is_default"])
+        self.assertEqual(first["postal_code"], "1234567890")
+
+        second = self.client.post("/api/v1/customer/addresses", json={
+            **credentials, "label": "محل کار", "province": "البرز",
+            "city": "کرج", "address": "خیابان دوم، پلاک ۸"
+        })
+        self.assertEqual(second.status_code, 201)
+        second_address = second.get_json()["address"]
+        self.assertFalse(second_address["is_default"])
+
+        updated = self.client.post("/api/v1/customer/addresses", json={
+            **credentials, **second_address, "address_id": second_address["id"],
+            "label": "دفتر کار", "province": "البرز", "city": "کرج",
+            "address": "خیابان سوم، پلاک ۹", "is_default": True
+        })
+        self.assertEqual(updated.status_code, 200)
+        db.session.refresh(CustomerAddress.query.get(first["id"]))
+        self.assertFalse(CustomerAddress.query.get(first["id"]).is_default)
+        self.assertTrue(CustomerAddress.query.get(second_address["id"]).is_default)
+
+        deleted = self.client.delete(
+            f"/api/v1/customer/addresses/{second_address['id']}", json=credentials
+        )
+        self.assertEqual(deleted.status_code, 200)
+        remaining = CustomerAddress.query.filter_by(phone=credentials["phone"]).one()
+        self.assertTrue(remaining.is_default)
+
+    def test_customer_address_limit_and_postal_code_validation(self):
+        self._verified_customer_order()
+        credentials = {"order_number": "ELN-ADDRESS-001", "phone": "09120000000"}
+        for index in range(5):
+            response = self.client.post("/api/v1/customer/addresses", json={
+                **credentials, "label": f"نشانی {index}", "province": "تهران",
+                "city": "تهران", "address": f"خیابان نمونه، پلاک {index}",
+            })
+            self.assertEqual(response.status_code, 201)
+        over_limit = self.client.post("/api/v1/customer/addresses", json={
+            **credentials, "label": "اضافی", "province": "تهران",
+            "city": "تهران", "address": "خیابان نمونه، پلاک ۶"
+        })
+        self.assertEqual(over_limit.status_code, 409)
+        invalid_postal = self.client.post("/api/v1/customer/addresses", json={
+            **credentials, "label": "نشانی", "province": "تهران",
+            "city": "تهران", "address": "خیابان نمونه، پلاک ۷",
+            "postal_code": "123"
+        })
+        self.assertEqual(invalid_postal.status_code, 400)
+        self.assertEqual(CustomerAddress.query.count(), 5)
+
+    def test_customer_overview_includes_only_verified_phone_addresses(self):
+        order = self._verified_customer_order()
+        address = CustomerAddress(
+            phone=order.phone, label="خانه", province="تهران", city="تهران",
+            address="نشانی محرمانه آزمایشی", postal_code="1234567890",
+            is_default=True
+        )
+        db.session.add(address)
+        db.session.commit()
+        response = self.client.post("/api/v1/customer/overview", json={
+            "order_number": order.order_number, "phone": order.phone
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["addresses"][0]["label"], "خانه")
 
     def test_customer_order_notifications_follow_status_changes_without_exposing_private_data(self):
         order = Order(
