@@ -3,19 +3,28 @@
 {% block content %}
 <div class="page-head admin-orders-head">
   <div><p class="eyebrow">ORDER MANAGEMENT · ELNAZ</p><h1>مرکز پیگیری سفارش‌ها</h1><p class="muted">بررسی اطلاعات مشتری، اقلام خرید و به‌روزرسانی مرحله سفارش</p></div>
-  <a class="admin-store-link" href="{{url_for('admin_order_export')}}">دریافت گزارش سفارش‌ها <span>↓</span></a>
+  <a class="admin-store-link" href="{{url_for('admin_order_export', q=search_query, status=selected_status, date_from=date_from, date_to=date_to, sort=selected_sort)}}">خروجی CSV همین فیلترها <span>↓</span></a>
 </div>
-<section class="order-summary-strip">
-  <div><span>نتایج این صفحه</span><b>{{orders|length}}</b></div>
-  <div><span>صفحه</span><b>{{pagination.page}} از {{pagination.pages or 1}}</b></div>
-  <div><span>کل نتایج فیلتر</span><b>{{pagination.total}}</b></div>
+<section class="order-summary-strip order-summary-strip-expanded">
+  <div><span>تعداد نتایج فیلتر</span><b>{{ "{:,}".format(filtered_total) }}</b></div>
+  <div><span>مجموع مبلغ سفارش‌ها</span><b>{{ "{:,}".format(filtered_revenue) }} <small>تومان</small></b></div>
+  <div><span>میانگین هر سفارش</span><b>{{ "{:,}".format(filtered_average) }} <small>تومان</small></b></div>
+  <div><span>نتایج این صفحه</span><b>{{ orders|length }}</b></div>
+  <div><span>صفحه جاری</span><b>{{ pagination.page }} از {{ pagination.pages or 1 }}</b></div>
 </section>
+<nav class="order-status-shortcuts" aria-label="فیلتر سریع وضعیت سفارش">
+  <a href="{{ url_for('admin_orders', q=search_query, date_from=date_from, date_to=date_to, sort=selected_sort) }}" class="{% if not selected_status %}is-selected{% endif %}">همه <b>{{ status_counts.values()|sum }}</b></a>
+  {% for key,label in order_statuses.items() %}<a href="{{ url_for('admin_orders', q=search_query, status=key, date_from=date_from, date_to=date_to, sort=selected_sort) }}" class="{% if selected_status==key %}is-selected{% endif %}">{{ label }} <b>{{ status_counts.get(key,0) }}</b></a>{% endfor %}
+</nav>
 <section class="panel order-filters admin-order-filter-panel">
-  <div class="admin-panel-heading"><div><p class="eyebrow">FIND AN ORDER</p><h2>جست‌وجو و فیلتر</h2><p class="muted">با کد سفارش، نام مشتری یا شماره تماس جست‌وجو کنید.</p></div></div>
-  <form method="get" class="admin-order-filter-form">
-    <label class="order-search-field">جست‌وجوی سفارش<input name="q" value="{{search_query}}" placeholder="کد سفارش، نام یا شماره تماس"></label>
-    <label>وضعیت سفارش<select name="status"><option value="">همه وضعیت‌ها</option>{% for key,label in order_statuses.items() %}<option value="{{key}}" {% if selected_status==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
-    <button class="primary" type="submit">اعمال فیلتر</button><a href="{{url_for('admin_orders')}}">حذف فیلترها</a>
+  <div class="admin-panel-heading"><div><p class="eyebrow">FIND AN ORDER</p><h2>جست‌وجو و فیلتر پیشرفته</h2><p class="muted">جست‌وجو بر اساس کد، مشتری، شماره تماس، شهر، استان، کد پستی یا کد رهگیری.</p></div></div>
+  <form method="get" class="admin-order-filter-form admin-order-filter-form-advanced">
+    <label class="order-search-field">جست‌وجوی سفارش<input name="q" value="{{ search_query }}" placeholder="کد سفارش، نام، تماس، شهر یا رهگیری"></label>
+    <label>وضعیت سفارش<select name="status"><option value="">همه وضعیت‌ها</option>{% for key,label in order_statuses.items() %}<option value="{{ key }}" {% if selected_status==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>از تاریخ<input type="date" name="date_from" value="{{ date_from }}"></label>
+    <label>تا تاریخ<input type="date" name="date_to" value="{{ date_to }}"></label>
+    <label>مرتب‌سازی<select name="sort"><option value="newest" {% if selected_sort=="newest" %}selected{% endif %}>جدیدترین</option><option value="oldest" {% if selected_sort=="oldest" %}selected{% endif %}>قدیمی‌ترین</option><option value="highest" {% if selected_sort=="highest" %}selected{% endif %}>بیشترین مبلغ</option><option value="lowest" {% if selected_sort=="lowest" %}selected{% endif %}>کمترین مبلغ</option></select></label>
+    <button class="primary" type="submit">اعمال فیلتر</button><a href="{{ url_for('admin_orders') }}">پاک‌کردن همه</a>
   </form>
 </section>
 <div class="section-head admin-section-heading"><div><p class="eyebrow">RECENT PURCHASES</p><h2>فهرست سفارش‌ها</h2></div><span class="muted">جدیدترین سفارش‌ها در ابتدا نمایش داده می‌شوند.</span></div>
@@ -37,7 +46,7 @@
     </section>
   </div>
   <footer class="admin-order-card-foot">
-    <div class="order-total-block"><span class="order-card-label">مبلغ نهایی</span><strong>{{"{:,}".format(o.total_toman)}} <small>تومان</small></strong></div>
+    <div class="order-total-block"><span class="order-card-label">خلاصه مالی سفارش</span><strong>{{ "{:,}".format(o.total_toman) }} <small>تومان · مبلغ نهایی</small></strong><div class="order-money-breakdown"><span>مبلغ کالاها <b>{{ "{:,}".format(o.subtotal_toman) }}</b></span><span>تخفیف <b>−{{ "{:,}".format(o.discount_toman) }}</b></span><span>هزینه ارسال <b>{{ "{:,}".format(o.shipping_toman) }}</b></span>{% if o.coupon_code %}<span>کد تخفیف <b>{{ o.coupon_code }}</b></span>{% endif %}</div></div>
     <form method="post" action="{{url_for('admin_order_status',order_id=o.id)}}" class="order-status-update">
       <input type="hidden" name="_csrf" value="{{csrf_token()}}">
       <label>به‌روزرسانی وضعیت<select name="status">{% for key,label in order_statuses.items() %}{% if key==o.status or key in order_transitions.get(o.status,[]) %}<option value="{{key}}" {% if o.status==key %}selected{% endif %}>{{label}}</option>{% endif %}{% endfor %}</select></label>
@@ -65,5 +74,5 @@
 <div class="admin-orders-empty"><span>EC</span><b>سفارشی پیدا نشد</b><p>فیلترها را تغییر دهید یا بعداً دوباره بررسی کنید.</p><a href="{{url_for('admin_orders')}}">نمایش همه سفارش‌ها</a></div>
 {% endfor %}
 </div>
-<nav class="admin-pagination" aria-label="صفحه‌های سفارش‌ها">{% if pagination.has_prev %}<a href="{{url_for('admin_orders',page=pagination.prev_num,q=search_query,status=selected_status)}}">← قبلی</a>{% endif %}<span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} سفارش</span>{% if pagination.has_next %}<a href="{{url_for('admin_orders',page=pagination.next_num,q=search_query,status=selected_status)}}">بعدی →</a>{% endif %}</nav>
+<nav class="admin-pagination" aria-label="صفحه‌های سفارش‌ها">{% if pagination.has_prev %}<a href="{{url_for('admin_orders',page=pagination.prev_num,q=search_query,status=selected_status,date_from=date_from,date_to=date_to,sort=selected_sort)}}">← قبلی</a>{% endif %}<span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} سفارش</span>{% if pagination.has_next %}<a href="{{url_for('admin_orders',page=pagination.next_num,q=search_query,status=selected_status,date_from=date_from,date_to=date_to,sort=selected_sort)}}">بعدی →</a>{% endif %}</nav>
 {% endblock %}
