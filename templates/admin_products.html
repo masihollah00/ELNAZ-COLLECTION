@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% block title %}محصولات{% endblock %}
 {% block content %}
-<div class="page-head admin-products-head"><div><p class="eyebrow">CATALOG MANAGEMENT</p><h1>محصولات و موجودی</h1><p class="muted">کاتالوگ ELNAZ COLLECTION را با دقت مدیریت کنید.</p></div><a class="admin-store-link" href="{{url_for('admin_product_export')}}">خروجی کاتالوگ ↓</a></div>
+<div class="page-head admin-products-head"><div><p class="eyebrow">CATALOG MANAGEMENT</p><h1>محصولات و موجودی</h1><p class="muted">کاتالوگ ELNAZ COLLECTION را با دقت مدیریت کنید.</p></div><a class="admin-store-link" href="{{ url_for('admin_product_export', q=product_filters.q, category=product_filters.category, visibility=product_filters.visibility, stock=product_filters.stock, featured=product_filters.featured, sort=product_filters.sort) }}">خروجی کاتالوگ ↓</a></div>
 <section class="panel admin-product-editor">
   <div class="admin-panel-heading"><div><p class="eyebrow">PRODUCT EDITOR</p><h2>{{ "ویرایش اطلاعات محصول" if editing else "افزودن محصول جدید" }}</h2><p class="muted">اطلاعات دقیق محصول، تجربه خرید بهتری برای مشتری می‌سازد.</p></div>{% if editing %}<span class="editing-pill">حالت ویرایش</span>{% else %}<span class="new-product-pill">محصول تازه</span>{% endif %}</div>
   <form method="post" enctype="multipart/form-data" action="{{url_for('admin_product_save')}}" class="product-form admin-product-form">
@@ -30,6 +30,27 @@
     <button class="primary wide admin-save-product" type="submit">{{ "ذخیره تغییرات محصول" if editing else "ثبت محصول در کاتالوگ" }}</button>{% if editing %}<a class="wide admin-cancel-edit" href="{{url_for('admin_products')}}">انصراف از ویرایش</a>{% endif %}
   </form>
 </section>
+<section class="catalog-health-strip">
+  <div><span>کل محصولات</span><b>{{ product_stats.total }}</b></div>
+  <div><span>منتشرشده</span><b>{{ product_stats.published }}</b></div>
+  <div><span>پیش‌نویس</span><b>{{ product_stats.draft }}</b></div>
+  <div class="{% if product_stats.out %}catalog-alert{% endif %}"><span>ناموجود</span><b>{{ product_stats.out }}</b></div>
+  <div class="{% if product_stats.low %}catalog-alert{% endif %}"><span>موجودی کم · ۱ تا ۳</span><b>{{ product_stats.low }}</b></div>
+  <div><span>محصول ویژه</span><b>{{ product_stats.featured }}</b></div>
+</section>
+<section class="panel catalog-filter-panel">
+  <div class="admin-panel-heading"><div><p class="eyebrow">CATALOG INTELLIGENCE</p><h2>فیلتر و مرتب‌سازی کاتالوگ</h2><p class="muted">نتایج فعلی: {{ product_stats.filtered }} محصول · فیلترها در خروجی CSV هم اعمال می‌شوند.</p></div></div>
+  <form method="get" class="catalog-advanced-filters">
+    <label class="catalog-search-wide">جست‌وجوی نام، SKU یا نشانی<input name="q" value="{{ product_filters.q }}" placeholder="نام محصول، شناسه یا slug"></label>
+    <label>دسته‌بندی<select name="category"><option value="">همه دسته‌ها</option>{% for key,label in [('women','زنانه'),('men','مردانه'),('underwear','لباس زیر'),('hair_accessories','اکسسوری مو')] %}<option value="{{ key }}" {% if product_filters.category==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>وضعیت انتشار<select name="visibility"><option value="">همه</option><option value="published" {% if product_filters.visibility=='published' %}selected{% endif %}>منتشرشده</option><option value="draft" {% if product_filters.visibility=='draft' %}selected{% endif %}>پیش‌نویس</option></select></label>
+    <label>وضعیت موجودی<select name="stock"><option value="">همه</option><option value="available" {% if product_filters.stock=='available' %}selected{% endif %}>دارای موجودی</option><option value="low" {% if product_filters.stock=='low' %}selected{% endif %}>موجودی کم</option><option value="out" {% if product_filters.stock=='out' %}selected{% endif %}>ناموجود</option></select></label>
+    <label>محصول ویژه<select name="featured"><option value="">همه</option><option value="yes" {% if product_filters.featured=='yes' %}selected{% endif %}>ویژه</option><option value="no" {% if product_filters.featured=='no' %}selected{% endif %}>غیر ویژه</option></select></label>
+    <label>مرتب‌سازی<select name="sort"><option value="newest" {% if product_filters.sort=='newest' %}selected{% endif %}>تازه‌ترین</option><option value="oldest" {% if product_filters.sort=='oldest' %}selected{% endif %}>قدیمی‌ترین</option><option value="price_high" {% if product_filters.sort=='price_high' %}selected{% endif %}>گران‌ترین</option><option value="price_low" {% if product_filters.sort=='price_low' %}selected{% endif %}>ارزان‌ترین</option><option value="stock_low" {% if product_filters.sort=='stock_low' %}selected{% endif %}>کمترین موجودی</option><option value="name" {% if product_filters.sort=='name' %}selected{% endif %}>نام محصول</option></select></label>
+    <button class="primary" type="submit">اعمال فیلتر</button><a href="{{ url_for('admin_products') }}">پاک‌کردن</a>
+  </form>
+  <a class="catalog-filter-export" href="{{ url_for('admin_product_export', q=product_filters.q, category=product_filters.category, visibility=product_filters.visibility, stock=product_filters.stock, featured=product_filters.featured, sort=product_filters.sort) }}">دریافت CSV همین نتایج ↓</a>
+</section>
 <section class="panel catalog-tools admin-catalog-tools">
   <div class="admin-panel-heading"><div><p class="eyebrow">BULK CATALOG TOOLS</p><h2>درون‌ریزی و خروجی کاتالوگ</h2><p class="muted">مدیریت گروهی محصولات از طریق فایل CSV</p></div></div>
   <p class="muted">برای افزودن یا به‌روزرسانی گروهی تا ۲۰۰۰ محصول، فایل CSV را طبق الگوی نمونه آماده کنید. کالاهای دارای SKU یکسان به‌روزرسانی می‌شوند؛ کالاهای جدید ایجاد می‌شوند.</p>
@@ -37,9 +58,15 @@
   <small>دسته‌ها: women، men، underwear، hair_accessories · ستون‌های اصلی: title، sku، category، price_toman، stock_quantity</small>
 </section>
 <div class="section-head admin-section-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h2>فهرست محصولات</h2><small class="muted">{{pagination.total}} محصول در کاتالوگ</small></div><form method="get" class="admin-product-search"><input name="q" value="{{request.args.get('q','')}}" placeholder="جست‌وجوی نام یا SKU" aria-label="جست‌وجوی نام یا شناسه کالا"><button type="submit">جست‌وجو</button>{% if request.args.get('q') %}<a href="{{url_for('admin_products')}}">پاک‌کردن</a>{% endif %}</form></div>
-<div class="table-wrap admin-table-wrap"><table class="admin-products-table"><thead><tr><th>محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
-{% for p in products %}<tr><td><div class="admin-product-cell">{% if p.image_url %}<img src="{{p.image_url}}" alt="" loading="lazy">{% else %}<span class="admin-product-no-image">EC</span>{% endif %}<div><b>{{p.title}}</b><small>{{p.sku}}</small></div></div></td><td>{{{'women':'زنانه','men':'مردانه','kids':'لباس زیر','underwear':'لباس زیر','hair_accessories':'اکسسوری مو'}.get(p.category,p.category)}}</td><td class="admin-money">{{"{:,}".format(p.price_toman)}} تومان</td><td><span class="stock-count {% if p.stock_quantity <= 3 %}stock-low{% endif %}">{{p.stock_quantity}}</span></td><td><span class="admin-product-status {% if p.is_active %}is-published{% else %}is-draft{% endif %}">{{'منتشرشده' if p.is_active else 'پیش‌نویس'}}</span></td><td><div class="admin-row-actions"><a class="edit-product-link" href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a><form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger" type="submit">بایگانی</button></form></div></td></tr>
-{% else %}<tr><td colspan="6" class="admin-empty-row">محصولی برای نمایش وجود ندارد.</td></tr>{% endfor %}
+<form id="catalog-bulk-form" method="post" action="{{ url_for('admin_product_bulk') }}" class="catalog-bulk-toolbar">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>عملیات گروهی<select name="action" required><option value="">انتخاب عملیات</option><option value="publish">انتشار</option><option value="draft">تبدیل به پیش‌نویس</option><option value="feature">ویژه‌کردن</option><option value="unfeature">لغو ویژه</option><option value="archive">بایگانی</option></select></label>
+  <button class="primary" type="submit">اجرای عملیات روی انتخاب‌ها</button>
+  <span>حداکثر ۱۰۰ محصول در هر عملیات</span>
+</form>
+<div class="table-wrap admin-table-wrap"><table class="admin-products-table"><thead><tr><th>انتخاب</th><th>محصول</th><th>دسته</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+{% for p in products %}<tr><td><input class="catalog-row-check" type="checkbox" name="product_ids" value="{{ p.id }}" form="catalog-bulk-form" aria-label="انتخاب {{ p.title }}"></td><td><div class="admin-product-cell">{% if p.image_url %}<img src="{{p.image_url}}" alt="" loading="lazy">{% else %}<span class="admin-product-no-image">EC</span>{% endif %}<div><b>{{p.title}}</b><small>{{p.sku}}</small></div></div></td><td>{{{'women':'زنانه','men':'مردانه','kids':'لباس زیر','underwear':'لباس زیر','hair_accessories':'اکسسوری مو'}.get(p.category,p.category)}}</td><td class="admin-money">{{"{:,}".format(p.price_toman)}} تومان</td><td><span class="stock-count {% if p.stock_quantity <= 3 %}stock-low{% endif %}">{{p.stock_quantity}}</span></td><td><span class="admin-product-status {% if p.is_active %}is-published{% else %}is-draft{% endif %}">{{'منتشرشده' if p.is_active else 'پیش‌نویس'}}</span></td><td><div class="admin-row-actions"><a class="edit-product-link" href="{{url_for('admin_products',edit=p.id)}}">ویرایش</a><form method="post" action="{{url_for('admin_product_delete',product_id=p.id)}}" onsubmit="return confirm('محصول از فروشگاه بایگانی شود؟')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="danger" type="submit">بایگانی</button></form></div></td></tr>
+{% else %}<tr><td colspan="7" class="admin-empty-row">محصولی برای نمایش وجود ندارد.</td></tr>{% endfor %}
 </tbody></table></div>
-<nav class="admin-pagination" aria-label="صفحه‌های محصولات">{% if pagination.has_prev %}<a href="{{url_for('admin_products',page=pagination.prev_num,q=request.args.get('q',''))}}">← قبلی</a>{% endif %}<span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} محصول</span>{% if pagination.has_next %}<a href="{{url_for('admin_products',page=pagination.next_num,q=request.args.get('q',''))}}">بعدی →</a>{% endif %}</nav>
+<nav class="admin-pagination" aria-label="صفحه‌های محصولات">{% if pagination.has_prev %}<a href="{{url_for('admin_products',page=pagination.prev_num,**product_filters)}}">← قبلی</a>{% endif %}<span>صفحه {{pagination.page}} از {{pagination.pages or 1}} · {{pagination.total}} محصول</span>{% if pagination.has_next %}<a href="{{url_for('admin_products',page=pagination.next_num,**product_filters)}}">بعدی →</a>{% endif %}</nav>
 {% endblock %}
