@@ -224,3 +224,18 @@ body{background:#fbf9f6;color:#211b1a;font-size:14px}
 .tracking-shipment .tracking-external-link{grid-column:1/-1;justify-self:start;margin-top:5px;color:#8f5753;font-size:10px;border-bottom:1px solid #d8c3bd;padding-bottom:3px}
 .tracking-pending{margin-top:12px;padding:12px;background:#f8f5f1;color:#82766e;font-size:10px;line-height:2}
 @media(max-width:480px){.tracking-shipment{grid-template-columns:1fr;gap:6px}.tracking-shipment>strong{margin-bottom:5px}}
+
+
+/* ELNAZ — customer order notification timeline */
+.order-notifications{margin-top:14px;padding:16px;background:#fffdfa;border:1px solid #e8dfd9}
+.order-notifications-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #eee7e1}
+.order-notifications-head b{font-size:12px;color:#332a27}
+.order-notifications-head span{font-size:9px;color:#8f7770}
+.order-notifications ol{list-style:none;margin:0;padding:14px 0 0}
+.order-notification{position:relative;display:grid;grid-template-columns:12px 1fr;gap:10px;padding:0 0 17px}
+.order-notification:not(:last-child)::after{content:"";position:absolute;top:11px;bottom:0;right:5px;width:1px;background:#e6d9d2}
+.notification-dot{z-index:1;width:11px;height:11px;margin-top:3px;border-radius:50%;background:#b8877e;border:2px solid #f4e9e4}
+.order-notification strong{font-size:10px;color:#493b36}
+.order-notification p{margin:5px 0;color:#786b65;font-size:10px;line-height:1.9;overflow-wrap:anywhere}
+.order-notification time{font-size:9px;color:#a09189}
+.notification-hint{margin:0;padding-top:10px;border-top:1px solid #eee7e1;color:#94877f;font-size:9px;line-height:1.8}
