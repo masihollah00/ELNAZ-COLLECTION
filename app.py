@@ -1033,7 +1033,7 @@ def return_request_form():
             return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         if len(phone) < 7 or len(phone) > 20 or any(ch not in "+0123456789()- " for ch in phone):
             flash("شماره تماس معتبر نیست.", "error")
-            return render_template("return_request.html")
+            return render_template("return_request.html", current_year=datetime.now(timezone.utc).year)
         if not reason or len(reason) < 3 or not item_details:
             flash("علت درخواست و نام کالا یا اقلام موردنظر را وارد کنید.", "error")
             return render_template("return_request.html")
@@ -1430,14 +1430,6 @@ def sitemap():
     entries = "".join("<url><loc>" + escape(url) + "</loc></url>" for url in urls)
     xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + entries + '</urlset>'
     return Response(xml, mimetype="application/xml")
-
-
-# Create newly introduced additive tables on startup; existing tables are not altered.
-try:
-    with app.app_context():
-        db.create_all()
-except Exception:
-    app.logger.exception("Database table initialization failed")
 
 
 if __name__ == "__main__":
