@@ -17,3 +17,15 @@ body.admin-body,body:has(.admin-shell){background:radial-gradient(ellipse at 90%
 .admin-shell .page-head,.admin-main .page-head{border-color:var(--adm-line)}
 .admin-shell .eyebrow,.admin-main .eyebrow{color:#ff69b9}
 :focus-visible{outline:2px solid #ff69b9;outline-offset:3px}
+
+.admin-top{background:#100b10;border-bottom:1px solid var(--adm-line);color:var(--adm-ink)}
+.admin-top a{color:#ffd2e7}
+.admin-layout{background:transparent}
+.sidebar{background:#100b10;border-left:1px solid var(--adm-line);color:var(--adm-ink)}
+.sidebar a{color:#f4dce9;border-radius:10px}
+.sidebar a:hover,.sidebar a[aria-current="page"]{background:#35152a;color:#ff75bd}
+.admin-main{background:transparent;color:var(--adm-ink)}
+.login-page{background:radial-gradient(ellipse at 80% 10%,#71134266,transparent 42%),#090709;color:var(--adm-ink)}
+.login-card{background:linear-gradient(145deg,#21131d,#100d10);border:1px solid #6b3153;border-radius:22px;box-shadow:0 24px 80px #0009;color:var(--adm-ink)}
+.login-card h1{color:#fff4fa}.login-card .muted{color:var(--adm-muted)}
+.login-card label{color:#f2d9e6}
