@@ -1190,3 +1190,43 @@ class HomepageAndSecurityRegressionTests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         self.assertIn('پیام مستقیم به خرابکاران'.encode(),response.data)
         self.assertIn('مسیح هکرینگ'.encode(),response.data)
+
+
+class AuditExportRegressionTests(unittest.TestCase):
+    def setUp(self):
+        app.config.update(TESTING=True, SQLALCHEMY_DATABASE_URI="sqlite://",
+                          SESSION_COOKIE_SECURE=False, RATELIMIT_ENABLED=False)
+        self.ctx = app.app_context()
+        self.ctx.push()
+        db.drop_all()
+        db.create_all()
+        self.client = app.test_client()
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+        self.ctx.pop()
+
+    def test_audit_export_requires_owner_session(self):
+        response = self.client.get("/admin/audit/export.csv")
+        self.assertIn(response.status_code, (302, 401))
+
+    def test_audit_export_is_csv_no_store_and_spreadsheet_safe(self):
+        from app import AuditLog
+        db.session.add(AuditLog(action="login_failed", entity_type="admin",
+                                entity_id="1", details="=HYPERLINK(\\\"https://bad.example\\\")"))
+        db.session.commit()
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+        response = self.client.get("/admin/audit/export.csv?days=all")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response.content_type)
+        self.assertIn("no-store", response.headers.get("Cache-Control", ""))
+        self.assertIn(b"'=HYPERLINK", response.data)
+        self.assertIn(b"login_failed", response.data)
+
+    def test_audit_export_rejects_unknown_period(self):
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+        response = self.client.get("/admin/audit/export.csv?days=999")
+        self.assertEqual(response.status_code, 400)
