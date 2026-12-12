@@ -85,15 +85,11 @@ def upload_product_images(files):
         return []
     if len(files) > 8:
         raise ValueError("حداکثر ۸ تصویر را در هر بار انتخاب کنید.")
-    cloud_name = os.environ.get("CLOUDINARY_CLOUD_NAME", "")
-    api_key = os.environ.get("CLOUDINARY_API_KEY", "")
-    api_secret = os.environ.get("CLOUDINARY_API_SECRET", "")
-    if not all((cloud_name, api_key, api_secret)):
-        raise ValueError("برای فعال‌سازی آپلود تصویر، تنظیمات فضای امن تصاویر در Render کامل نشده است.")
+    public_key = os.environ.get("UPLOADCARE_PUBLIC_KEY", "").strip()
+    if not public_key:
+        raise ValueError("برای آپلود تصویر، متغیر UPLOADCARE_PUBLIC_KEY در Render تنظیم نشده است.")
     from PIL import Image
-    import cloudinary
-    import cloudinary.uploader
-    cloudinary.config(cloud_name=cloud_name, api_key=api_key, api_secret=api_secret, secure=True)
+    import requests
     uploaded = []
     for image_file in files:
         image_file.stream.seek(0)
@@ -114,17 +110,23 @@ def upload_product_images(files):
         except Exception as exc:
             raise ValueError("یکی از فایل‌ها تصویر سالم و معتبری نیست.") from exc
         image_file.stream.seek(0)
-        result = cloudinary.uploader.upload(
-            image_file.stream,
-            folder="elnaz-collection/products",
-            resource_type="image",
-            allowed_formats=["jpg", "jpeg", "png", "webp"],
-            transformation=[{"width": 1800, "height": 2200, "crop": "limit", "quality": "auto", "fetch_format": "auto"}],
-        )
-        secure_url = result.get("secure_url")
-        if not secure_url:
-            raise ValueError("ذخیره یکی از تصاویر انجام نشد.")
-        uploaded.append(secure_url[:1000])
+        mime_type = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[extension]
+        try:
+            response = requests.post(
+                "https://upload.uploadcare.com/base/",
+                data={"UPLOADCARE_PUB_KEY": public_key, "UPLOADCARE_STORE": "1"},
+                files={"file": (image_file.filename, image_file.stream, mime_type)},
+                timeout=(10, 60),
+            )
+            response.raise_for_status()
+            result = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            app.logger.exception("Uploadcare upload failed")
+            raise ValueError("بارگذاری تصویر در Uploadcare انجام نشد؛ اتصال سرویس را بررسی کنید.") from exc
+        file_uuid = result.get("file") if isinstance(result, dict) else None
+        if not isinstance(file_uuid, str) or not re.fullmatch(r"[0-9a-fA-F-]{36}", file_uuid):
+            raise ValueError("پاسخ سرویس تصاویر معتبر نیست.")
+        uploaded.append(f"https://ucarecdn.com/{file_uuid}/")
     return uploaded
 
 
@@ -947,7 +949,7 @@ def admin_coupon_toggle(coupon_id):
 @owner_required
 def admin_settings():
     settings = {
-        "Cloudinary": all(os.environ.get(key) for key in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET")),
+        "Uploadcare": bool(os.environ.get("UPLOADCARE_PUBLIC_KEY")),
         "پایگاه داده": bool(os.environ.get("DATABASE_URL")),
         "محدودسازی درخواست پایدار": bool(os.environ.get("RATELIMIT_STORAGE_URI")),
         "درگاه پرداخت": False,
