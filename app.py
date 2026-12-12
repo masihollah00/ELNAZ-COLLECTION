@@ -1027,11 +1027,11 @@ def admin_customers():
                         or needle in str(r["name"]).casefold()]
     else:
         grouped_rows = list(grouped.values())
-    grouped_rows.sort(key=lambda r: (r["last_order"] or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)
+    grouped_rows.sort(key=lambda r: r["last_order"].isoformat() if r["last_order"] else "", reverse=True)
 
     if request.args.get("export") == "csv":
         output = io.StringIO()
-        output.write("\\ufeff")
+        output.write("\ufeff")
         writer = csv.writer(output)
         writer.writerow(["customer_name", "phone", "orders", "valid_spend_toman",
                          "delivered_orders", "cancelled_orders", "points", "lifetime_points"])
@@ -1096,7 +1096,7 @@ def admin_customer_points():
         account.updated_at = datetime.now(timezone.utc)
         db.session.commit()
         write_audit("loyalty_points_adjusted", "loyalty_account", account.id,
-                    f"phone={account.phone}; delta={delta}; reason={reason}")
+                    f"delta={delta}; reason={reason}")
         flash("امتیاز مشتری با موفقیت به‌روزرسانی شد.", "success")
     except (ValueError, TypeError) as exc:
         db.session.rollback()
