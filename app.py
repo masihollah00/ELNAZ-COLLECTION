@@ -290,8 +290,11 @@ def products():
     category = request.args.get("category", "").strip()
     search = request.args.get("q", "").strip()
     sort = request.args.get("sort", "newest")
-    if category in {"women", "men", "kids"}:
-        query = query.filter_by(category=category)
+    if category in {"women", "men", "underwear", "hair_accessories"}:
+        if category == "underwear":
+            query = query.filter(Product.category.in_(["underwear", "kids"]))
+        else:
+            query = query.filter_by(category=category)
     ids_raw = request.args.get("ids")
     if ids_raw is not None:
         ids = [int(value) for value in ids_raw.split(",") if value.isdigit()][:100]
@@ -313,7 +316,7 @@ def products():
     return jsonify({
         "items": [{
             "id": p.id, "sku": p.sku, "slug": p.slug, "title": p.title,
-            "category": p.category, "description": p.description,
+            "category": "underwear" if p.category == "kids" else p.category, "description": p.description,
             "price_toman": p.price_toman, "compare_at_toman": p.compare_at_toman,
             "image_url": p.image_url, "is_featured": p.is_featured,
             "stock_quantity": p.stock_quantity,
@@ -338,7 +341,7 @@ def product_detail(product_id):
         variants = {}
     return jsonify({
         "id": product.id, "sku": product.sku, "slug": product.slug,
-        "title": product.title, "category": product.category,
+        "title": product.title, "category": "underwear" if product.category == "kids" else product.category,
         "description": product.description, "price_toman": product.price_toman,
         "compare_at_toman": product.compare_at_toman, "image_url": product.image_url,
         "gallery": [str(url)[:1000] for url in gallery[:12] if isinstance(url, str)],
@@ -612,7 +615,9 @@ def admin_product_save():
         category = request.form.get("category", "").strip()
         price = int(request.form.get("price_toman", "0"))
         stock = int(request.form.get("stock_quantity", "0"))
-        if not title or not sku or category not in {"women", "men", "kids"} or price < 0 or stock < 0:
+        if category == "kids":
+            category = "underwear"
+        if not title or not sku or category not in {"women", "men", "underwear", "hair_accessories"} or price < 0 or stock < 0:
             raise ValueError("اطلاعات پایه محصول معتبر نیست.")
         product.title, product.sku, product.category = title[:220], sku[:80], category
         product.slug = normalize_product_slug(request.form.get("slug", ""), sku)
@@ -716,7 +721,9 @@ def admin_product_import():
             stock = int(str(row.get("stock_quantity", "0") or "0").strip())
             compare_raw = str(row.get("compare_at_toman", "") or "").strip()
             compare = int(compare_raw) if compare_raw else None
-            if not sku or not title or category not in {"women", "men", "kids"} or price < 0 or stock < 0:
+            if category == "kids":
+                category = "underwear"
+            if not sku or not title or category not in {"women", "men", "underwear", "hair_accessories"} or price < 0 or stock < 0:
                 raise ValueError(f"اطلاعات ردیف {index} معتبر نیست.")
             if sku in seen_skus:
                 raise ValueError(f"شناسه کالا در ردیف {index} تکراری است.")
@@ -1008,7 +1015,7 @@ INFO_PAGES = {
     },
     "about": {
         "title": "درباره الناز کالکشن", "eyebrow": "OUR STORY",
-        "intro": "ELNAZ COLLECTION مجموعه‌ای برای انتخاب آگاهانه پوشاک زنانه، مردانه و بچگانه است.",
+        "intro": "ELNAZ COLLECTION مجموعه‌ای برای انتخاب آگاهانه پوشاک زنانه، مردانه، لباس زیر و اکسسوری مو است.",
         "sections": [
             ("نگاه ما", "تمرکز فروشگاه بر ارائه اطلاعات روشن، انتخاب راحت و تجربه خرید منظم است."),
             ("پشتیبانی", "برای پرسش درباره محصولات و سفارش‌ها، از صفحه رسمی اینستاگرام elnazcollection.ir استفاده کنید.")
