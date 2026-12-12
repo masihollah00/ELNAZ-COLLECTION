@@ -35,31 +35,44 @@
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero hero-luxury" aria-labelledby="homeHeroTitle">
       <div class="hero-copy">
-        <p class="eyebrow">THE ELNAZ EDIT · 2026</p>
-        <h1>انتخابی که<br><em>به تو می‌آید.</em></h1>
-        <p class="hero-description">از انتخاب‌های روزمره تا جزئیاتی که استایل را کامل می‌کنند؛ مجموعه‌ای برای سلیقه‌ای که شبیه خودش است.</p>
-        <a class="primary-link" href="#shop">کشف مجموعه <span>←</span></a>
-        <div class="hero-note"><span class="note-line"></span> DEFINED BY YOUR OWN STYLE</div>
+        <p class="hero-edition">ELNAZ COLLECTION <span>—</span> THE NEW EDIT · 2026</p>
+        <p class="eyebrow">A MORE PERSONAL WAY TO DRESS</p>
+        <h1 id="homeHeroTitle">استایل تو،<br><em>قانون خودش را دارد.</em></h1>
+        <p class="hero-description">مجموعه‌ای گزیده از پوشاک و جزئیات استایل؛ برای انتخاب‌هایی که با سلیقه تو معنا پیدا می‌کنند. هر محصول را با مشخصات روشن و جزئیات دقیق کشف کن.</p>
+        <div class="hero-actions">
+          <a class="primary-link" href="#shop">ورود به کالکشن <span>←</span></a>
+          <a class="hero-secondary-link" href="#category-edit">کشف دسته‌بندی‌ها <span>↙</span></a>
+        </div>
+        <div class="hero-proof">
+          <span class="hero-proof-mark">EC</span>
+          <span><b>CURATED WITH INTENTION</b><small>جزئیات انتخاب‌شده، برای سلیقه‌های متفاوت</small></span>
+        </div>
       </div>
-      <div class="hero-art" role="img" aria-label="ترکیب هنری مینیمال پارچه و مد">
-        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-        <div class="art-panel panel-back"></div><div class="art-panel panel-front"></div>
-        <div class="art-stamp">E<br><small>C</small></div>
-        <span class="art-caption">FORM · FEEL · FOREVER</span>
+      <div class="hero-stage" aria-label="ویترین منتخب الناز کالکشن">
+        <div class="hero-stage-top"><span>THE COLLECTION / 2026</span><span>VOL. 01</span></div>
+        <div class="hero-stage-inner">
+          <div class="hero-visual-fallback" id="heroVisualFallback" aria-hidden="true">
+            <span class="hero-fallback-orbit orbit-a"></span><span class="hero-fallback-orbit orbit-b"></span>
+            <span class="hero-fallback-sculpture sculpture-a"></span><span class="hero-fallback-sculpture sculpture-b"></span>
+            <span class="hero-fallback-letter">E<span>.</span>C</span>
+            <span class="hero-fallback-caption">FORM / TEXTURE / IDENTITY</span>
+          </div>
+          <div class="hero-feature-grid" id="heroFeatureProducts" aria-label="محصولات منتخب"></div>
+        </div>
+        <div class="hero-stage-bottom"><span>DESIGNED FOR YOUR EVERYDAY</span><span>ELNAZ <b>✳</b> COLLECTION</span></div>
       </div>
-      <div class="hero-index">01 <span>/</span> 03</div>
+      <div class="hero-index"><span>01</span><i></i><span>THE NEW EDIT</span></div>
     </section>
 
-    <section class="trust-strip" aria-label="ویژگی‌های فروشگاه">
-      <div><span class="trust-icon">✳</span><span><b>انتخاب با دقت</b><small>جزئیات مهم‌اند</small></span></div>
-      <div><span class="trust-icon">◇</span><span><b>تجربه روشن</b><small>قیمت و مشخصات شفاف</small></span></div>
-      <div><span class="trust-icon">↗</span><span><b>همراهی در خرید</b><small>از انتخاب تا ثبت سفارش</small></span></div>
+    <section class="trust-strip" aria-label="ویژگی‌های تجربه خرید">
+      <div><span class="trust-icon">✳</span><span><b>انتخاب آگاهانه</b><small>بررسی جزئیات پیش از تصمیم</small></span></div>
+      <div><span class="trust-icon">◇</span><span><b>اطلاعات شفاف</b><small>مشخصات و قیمت روشن</small></span></div>
+      <div><span class="trust-icon">↗</span><span><b>همراهی در مسیر خرید</b><small>از انتخاب تا پیگیری سفارش</small></span></div>
     </section>
 
-
-    <section class="category-editorial section" aria-label="دسته‌بندی مجموعه">
+    <section class="category-editorial section"    <section class="category-editorial section" id="category-edit" aria-label="دسته‌بندی مجموعه">
       <div class="category-editorial-heading"><div><p class="eyebrow">EXPLORE BY CATEGORY</p><h2>دنیای <em>انتخاب‌های تو</em></h2></div><p>هر دسته، یک حال‌وهوا؛ از پوشاک روزمره تا جزئیات تکمیل‌کننده استایل.</p></div>
       <div class="category-feature-grid">
         <button class="category-feature category-feature-women" type="button" data-category="women"><span class="category-feature-no">01 / WOMEN</span><span class="category-feature-title">زنانه</span><span class="category-feature-cta">مشاهده مجموعه <b>←</b></span><i class="category-shape"></i></button>
@@ -69,33 +82,23 @@
       </div>
     </section>
 
-    <section class="style-editorial-section" aria-labelledby="styleEditorialTitle">
-      <div class="style-editorial-heading">
-        <p class="eyebrow">THE LANGUAGE OF STYLE · ELNAZ JOURNAL</p>
-        <h2 id="styleEditorialTitle">زیبایی، در <em>جزئیات</em> شکل می‌گیرد.</h2>
-        <p>ترکیب بافت‌ها، رنگ‌های آرام و انتخاب‌های هوشمندانه؛ استایل شخصی از همین نقطه شروع می‌شود.</p>
+    <section class="collection-manifesto" aria-labelledby="manifestoTitle">
+      <div class="manifesto-heading">
+        <p class="eyebrow">THE ELNAZ POINT OF VIEW</p>
+        <h2 id="manifestoTitle">انتخاب خوب،<br><em>از توجه به جزئیات شروع می‌شود.</em></h2>
       </div>
-      <div class="style-editorial-grid">
-        <article class="style-editorial-card style-card-texture">
-          <div class="style-artwork" aria-hidden="true"><span class="style-art-orb"></span><span class="style-art-fold fold-one"></span><span class="style-art-fold fold-two"></span><span class="style-art-line"></span></div>
-          <div class="style-card-copy"><span>01 / TEXTURE</span><h3>بازی با بافت‌ها</h3><p>سادگی وقتی جذاب می‌شود که جنس و فرم، حرفی برای گفتن داشته باشند.</p></div>
-        </article>
-        <article class="style-editorial-card style-card-tone">
-          <div class="style-artwork" aria-hidden="true"><span class="tone-swatch tone-one"></span><span class="tone-swatch tone-two"></span><span class="tone-swatch tone-three"></span><span class="tone-caption">A QUIET PALETTE</span></div>
-          <div class="style-card-copy"><span>02 / COLOR STORY</span><h3>هماهنگی رنگ‌ها</h3><p>از رنگ‌های خنثی تا تُن‌های گرم؛ ترکیبی بساز که امضای خودت باشد.</p></div>
-        </article>
-        <article class="style-editorial-card style-card-form">
-          <div class="style-artwork" aria-hidden="true"><span class="form-arch"></span><span class="form-disc"></span><span class="form-stem"></span><span class="form-caption">LESS · BUT BETTER</span></div>
-          <div class="style-card-copy"><span>03 / THE DETAILS</span><h3>قدرت جزئیات</h3><p>یک فرم ظریف یا اکسسوری درست، می‌تواند تمام حال‌وهوای استایل را تغییر دهد.</p></div>
-        </article>
+      <div class="manifesto-principles">
+        <article><span>01 / CURATION</span><h3>گزینش با سلیقه</h3><p>هر دسته‌بندی، مسیر مستقلی برای پیدا کردن انتخاب مناسب توست.</p></article>
+        <article><span>02 / CLARITY</span><h3>شفافیت در انتخاب</h3><p>قیمت، مشخصات و وضعیت هر کالا پیش از ثبت سفارش در دسترس است.</p></article>
+        <article><span>03 / PERSONALITY</span><h3>استایل شخصی</h3><p>به‌جای دنبال‌کردن یک نسخه ثابت، ترکیب دلخواه خودت را بساز.</p></article>
       </div>
-      <div class="style-editorial-foot"><span>CURATED FOR EVERYDAY EXPRESSION</span><span>ELNAZ COLLECTION <b>✳</b></span></div>
+      <div class="manifesto-signature"><span>ELNAZ COLLECTION</span><span>LESS NOISE. MORE CHARACTER.</span></div>
     </section>
 
-    <section class="section shop-section" id="shop">
+    <section class="section shop-section"    <section class="section shop-section" id="shop">
       <div class="section-heading">
         <div><p class="eyebrow">THE COLLECTION</p><h2>تازه‌های <em>ELNAZ</em></h2></div>
-        <p>انتخاب‌ها را ببین؛ جزئیات هر محصول را بررسی کن و با خیال راحت تصمیم بگیر.</p>
+        <p>کالکشن را مرور کن، جزئیات هر محصول را ببین و انتخابت را با آگاهی کامل انجام بده.</p>
       </div>
       <div class="shop-toolbar">
         <div class="category-tabs" role="group" aria-label="دسته‌بندی محصولات">
@@ -130,21 +133,6 @@
       <div class="catalog-footer"><span id="resultCount">۰ محصول</span><button id="loadMore" class="text-button" hidden>نمایش بیشتر ←</button></div>
     </section>
 
-
-    <section class="section activation-section" aria-labelledby="activationTitle">
-      <div class="section-heading">
-        <div><p class="eyebrow">COMING IN THE NEXT UPDATE</p><h2 id="activationTitle">امکانات تکمیلی <em>فروشگاه</em></h2></div>
-        <p>این سرویس‌ها تا زمان تکمیل اتصال و آزمایش نهایی غیرفعال می‌مانند؛ وضعیت هرکدام شفاف اعلام می‌شود.</p>
-      </div>
-      <div class="activation-grid">
-        <article class="activation-card"><span class="activation-icon">◇</span><h3>پرداخت آنلاین امن</h3><p>اتصال درگاه رسمی و تکمیل فرایند پرداخت پس از دریافت پذیرندگی.</p><span class="activation-state">در حال به‌روزرسانی و فعال‌سازی</span><button type="button" disabled aria-disabled="true">به‌زودی فعال می‌شود</button></article>
-        <article class="activation-card"><span class="activation-icon">↗</span><h3>ارسال و رهگیری هوشمند</h3><p>اتصال به شرکت حمل‌ونقل و نمایش وضعیت رهگیری پس از دریافت دسترسی رسمی.</p><span class="activation-state">در حال به‌روزرسانی و فعال‌سازی</span><button type="button" disabled aria-disabled="true">به‌زودی فعال می‌شود</button></article>
-        <article class="activation-card"><span class="activation-icon">✳</span><h3>تأییدیه و نماد اعتماد</h3><p>نمایش اطلاعات تأییدشده پس از تأیید دامنه و دریافت کد رسمی.</p><span class="activation-state">در حال به‌روزرسانی و فعال‌سازی</span><button type="button" disabled aria-disabled="true">پس از تأیید فعال می‌شود</button></article>
-        <article class="activation-card"><span class="activation-icon">⌕</span><h3>اتصال به ترب</h3><p>انتشار کاتالوگ در بستر ترب پس از دریافت دسترسی رسمی فروشنده.</p><span class="activation-state">در حال به‌روزرسانی و فعال‌سازی</span><button type="button" disabled aria-disabled="true">به‌زودی فعال می‌شود</button></article>
-        <article class="activation-card"><span class="activation-icon">♡</span><h3>سرویس هدیه</h3><p>تکمیل اتصال سرویس هدیه پس از مشخص‌شدن ارائه‌دهنده و مستندات رسمی.</p><span class="activation-state">در حال به‌روزرسانی و فعال‌سازی</span><button type="button" disabled aria-disabled="true">در دست آماده‌سازی</button></article>
-      </div>
-      <p class="activation-footnote">این موارد هنوز قابل استفاده نیستند. تا زمان تکمیل و آزمایش، هیچ پرداخت یا اتصال بیرونی از طریق این بخش‌ها انجام نمی‌شود.</p>
-    </section>
 
     <section class="editorial" id="story">
       <div class="editorial-mark">E<span>.</span>C</div>
