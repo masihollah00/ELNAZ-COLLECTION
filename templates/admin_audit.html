@@ -1,1 +1,16 @@
-{% extends "admin_base.html" %}{% block title %}گزارش فعالیت‌ها{% endblock %}{% block content %}<div class="page-head"><div><p class="eyebrow">SECURITY & ACTIVITY</p><h1>گزارش فعالیت‌های مدیر</h1><p class="muted">۲۵۰ رویداد اخیر ثبت‌شده در پنل مدیریت</p></div></div><div class="table-wrap"><table><thead><tr><th>زمان</th><th>رویداد</th><th>بخش</th><th>شناسه</th><th>جزئیات</th></tr></thead><tbody>{% for log in logs %}<tr><td>{{log.created_at.strftime("%Y-%m-%d %H:%M:%S")}}</td><td>{{log.action}}</td><td>{{log.entity_type}}</td><td>{{log.entity_id or "—"}}</td><td>{{log.details}}</td></tr>{% else %}<tr><td colspan="5">هنوز رویدادی ثبت نشده است.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% extends "admin_base.html" %}
+{% block title %}امنیت و گزارش فعالیت‌ها{% endblock %}
+{% block content %}
+<div class="page-head audit-head">
+  <div><p class="eyebrow">SECURITY & ACTIVITY</p><h1>مرکز امنیت و فعالیت‌ها</h1><p class="muted">آخرین ۲۵۰ رویداد مدیریتی ثبت‌شده</p></div>
+</div>
+<section class="audit-security-stats">
+  <article><span>ورودهای ناموفق در ۷ روز</span><strong>{{ failed_logins }}</strong><small>شامل تلاش با اطلاعات اشتباه یا تنظیم‌نبودن حساب مدیر</small></article>
+  <article><span>ورودهای موفق در ۷ روز</span><strong>{{ successful_logins }}</strong><small>ورودهای ثبت‌شده به پنل مدیریت</small></article>
+</section>
+<div class="audit-notice"><b>نکته امنیتی:</b> رمز عبور و اطلاعات ورود در گزارش‌ها ذخیره نمی‌شوند. این صفحه فقط رویدادهای ثبت‌شده در پایگاه داده را نمایش می‌دهد.</div>
+<div class="table-wrap audit-table-wrap"><table><thead><tr><th>زمان</th><th>رویداد</th><th>بخش</th><th>شناسه</th><th>جزئیات</th></tr></thead><tbody>
+{% for log in logs %}<tr><td>{{log.created_at.strftime("%Y-%m-%d %H:%M:%S")}}</td><td><span class="audit-event {% if log.action == 'login_failed' %}audit-event-failed{% elif log.action == 'owner_login' %}audit-event-success{% endif %}">{{log.action}}</span></td><td>{{log.entity_type}}</td><td>{{log.entity_id or "—"}}</td><td>{{log.details}}</td></tr>
+{% else %}<tr><td colspan="5" class="audit-empty">هنوز رویدادی ثبت نشده است.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
