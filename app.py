@@ -172,6 +172,11 @@ class Order(db.Model):
     subtotal_toman = db.Column(db.BigInteger, nullable=False, default=0)
     discount_toman = db.Column(db.BigInteger, nullable=False, default=0)
     shipping_toman = db.Column(db.BigInteger, nullable=False, default=0)
+    shipping_provider = db.Column(db.String(80), nullable=False, default="")
+    tracking_code = db.Column(db.String(100), nullable=False, default="")
+    tracking_url = db.Column(db.String(500), nullable=False, default="")
+    shipped_at = db.Column(db.DateTime)
+    delivery_note = db.Column(db.String(500), nullable=False, default="")
     points_awarded = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
@@ -560,6 +565,11 @@ def track_order():
         "status_label": ORDER_STATUSES.get(order.status, "در حال بررسی"),
         "created_at": order.created_at.isoformat(),
         "total_toman": order.total_toman,
+        "shipping_provider": order.shipping_provider or "",
+        "tracking_code": order.tracking_code or "",
+        "tracking_url": order.tracking_url or "",
+        "shipped_at": order.shipped_at.isoformat() if order.shipped_at else None,
+        "delivery_note": order.delivery_note or "",
         "loyalty_points": (LoyaltyAccount.query.filter_by(phone=phone).first().points
                            if LoyaltyAccount.query.filter_by(phone=phone).first() else 0)
     })
@@ -946,6 +956,45 @@ def admin_orders():
                            pagination=pagination, search_query=q, selected_status=status)
 
 
+@app.post("/admin/orders/<int:order_id>/shipment")
+@owner_required
+def admin_order_shipment(order_id):
+    order = db.session.get(Order, order_id)
+    if not order:
+        abort(404)
+    if order.status not in {"preparing", "shipped"}:
+        flash("اطلاعات مرسوله فقط برای سفارش در حال آماده‌سازی یا ارسال‌شده قابل ثبت است.", "error")
+        return redirect(url_for("admin_orders"))
+    provider = request.form.get("shipping_provider", "").strip()[:80]
+    tracking_code = request.form.get("tracking_code", "").strip()[:100]
+    tracking_url = request.form.get("tracking_url", "").strip()[:500]
+    delivery_note = request.form.get("delivery_note", "").strip()[:500]
+    if not provider or not tracking_code:
+        flash("نام شرکت پستی و کد رهگیری الزامی است.", "error")
+        return redirect(url_for("admin_orders"))
+    if tracking_url:
+        from urllib.parse import urlparse
+        parsed = urlparse(tracking_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or any(ch.isspace() for ch in tracking_url):
+            flash("لینک رهگیری باید یک نشانی معتبر با http یا https باشد.", "error")
+            return redirect(url_for("admin_orders"))
+    old_status = order.status
+    order.shipping_provider = provider
+    order.tracking_code = tracking_code
+    order.tracking_url = tracking_url
+    order.delivery_note = delivery_note
+    if order.status == "preparing":
+        order.status = "shipped"
+        order.shipped_at = datetime.now(timezone.utc)
+    elif order.shipped_at is None:
+        order.shipped_at = datetime.now(timezone.utc)
+    db.session.commit()
+    write_audit("shipment_details_updated", "order", order.id,
+                f"status={old_status}->{order.status}; provider={provider}; tracking_code_present=True")
+    flash("اطلاعات مرسوله ذخیره شد؛ مشتری اکنون می‌تواند کد رهگیری را در پیگیری سفارش ببیند.", "success")
+    return redirect(url_for("admin_orders"))
+
+
 @app.get("/admin/orders/export.csv")
 @owner_required
 def admin_order_export():
@@ -980,6 +1029,9 @@ def admin_order_status(order_id):
     new_status = request.form.get("status", "")
     if new_status not in ORDER_STATUSES:
         abort(400)
+    if new_status == "shipped" and order.status != "shipped":
+        flash("برای ارسال سفارش، شرکت پستی و کد رهگیری را در فرم اطلاعات مرسوله ثبت کنید.", "error")
+        return redirect(url_for("admin_orders"))
     if new_status == order.status:
         flash("وضعیت سفارش تغییری نکرد.", "success")
         return redirect(url_for("admin_orders"))
