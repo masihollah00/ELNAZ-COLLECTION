@@ -283,6 +283,19 @@ class Coupon(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+class CustomerAddress(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    phone = db.Column(db.String(20), nullable=False, index=True)
+    label = db.Column(db.String(60), nullable=False, default="نشانی")
+    province = db.Column(db.String(100), nullable=False)
+    city = db.Column(db.String(100), nullable=False)
+    address = db.Column(db.Text, nullable=False)
+    postal_code = db.Column(db.String(20), nullable=False, default="")
+    is_default = db.Column(db.Boolean, nullable=False, default=False, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
 class LoyaltyAccount(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     phone = db.Column(db.String(20), unique=True, nullable=False, index=True)
@@ -688,6 +701,10 @@ def customer_overview():
         SupportTicket.updated_at.desc()
     ).limit(20).all()
     loyalty = LoyaltyAccount.query.filter_by(phone=phone).first()
+    addresses = CustomerAddress.query.filter_by(phone=phone).order_by(
+        CustomerAddress.is_default.desc(), CustomerAddress.updated_at.desc(),
+        CustomerAddress.id.desc()
+    ).limit(5).all()
     return jsonify({
         "customer_name": verified.customer_name,
         "verified_by_order": verified.order_number,
@@ -713,8 +730,98 @@ def customer_overview():
         "loyalty": {
             "points": loyalty.points if loyalty else 0,
             "lifetime_points": loyalty.lifetime_points if loyalty else 0
-        }
+        },
+        "addresses": [{
+            "id": item.id, "label": item.label, "province": item.province,
+            "city": item.city, "address": item.address,
+            "postal_code": item.postal_code, "is_default": item.is_default
+        } for item in addresses]
     }), 200
+
+
+def verified_customer_address_request(data):
+    order_number = str(data.get("order_number", "")).strip().upper()[:32]
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
+    if not order_number or len(phone) < 7 or not Order.query.filter_by(
+        order_number=order_number, phone=phone
+    ).first():
+        return None, None
+    return order_number, phone
+
+
+@app.post("/api/v1/customer/addresses")
+@limiter.limit("10 per minute")
+def save_customer_address():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "اطلاعات نشانی معتبر نیست."}), 400
+    _, phone = verified_customer_address_request(data)
+    if not phone:
+        return jsonify({"error": "برای مدیریت نشانی، کد سفارش و شماره تماس معتبر لازم است."}), 403
+    label = str(data.get("label", "نشانی")).strip()[:60] or "نشانی"
+    province = str(data.get("province", "")).strip()[:100]
+    city = str(data.get("city", "")).strip()[:100]
+    address_text = str(data.get("address", "")).strip()[:2000]
+    postal_code = normalize_digits(data.get("postal_code", "")).strip()[:10]
+    if not province or not city or len(address_text) < 8:
+        return jsonify({"error": "استان، شهر و نشانی کامل را وارد کنید."}), 400
+    if postal_code and (len(postal_code) != 10 or not postal_code.isdigit()):
+        return jsonify({"error": "کد پستی باید ۱۰ رقم باشد."}), 400
+    address_id = data.get("address_id")
+    item = None
+    if address_id not in (None, ""):
+        try:
+            address_id = int(address_id)
+        except (TypeError, ValueError):
+            return jsonify({"error": "شناسه نشانی معتبر نیست."}), 400
+        item = CustomerAddress.query.filter_by(id=address_id, phone=phone).first()
+        if not item:
+            return jsonify({"error": "نشانی موردنظر پیدا نشد."}), 404
+    else:
+        if CustomerAddress.query.filter_by(phone=phone).count() >= 5:
+            return jsonify({"error": "حداکثر ۵ نشانی قابل ذخیره است."}), 409
+        item = CustomerAddress(phone=phone)
+        db.session.add(item)
+    item.label, item.province, item.city = label, province, city
+    item.address, item.postal_code = address_text, postal_code
+    item.updated_at = datetime.now(timezone.utc)
+    make_default = bool(data.get("is_default"))
+    existing_default = CustomerAddress.query.filter_by(phone=phone, is_default=True).first()
+    if make_default or not existing_default:
+        CustomerAddress.query.filter(
+            CustomerAddress.phone == phone, CustomerAddress.id != item.id
+        ).update({CustomerAddress.is_default: False}, synchronize_session=False)
+        item.is_default = True
+    db.session.commit()
+    return jsonify({
+        "message": "نشانی ذخیره شد.",
+        "address": {"id": item.id, "label": item.label, "province": item.province,
+                    "city": item.city, "address": item.address,
+                    "postal_code": item.postal_code, "is_default": item.is_default}
+    }), 201 if not address_id else 200
+
+
+@app.delete("/api/v1/customer/addresses/<int:address_id>")
+@limiter.limit("10 per minute")
+def delete_customer_address(address_id):
+    data = request.get_json(silent=True) or {}
+    _, phone = verified_customer_address_request(data)
+    if not phone:
+        return jsonify({"error": "برای مدیریت نشانی، کد سفارش و شماره تماس معتبر لازم است."}), 403
+    item = CustomerAddress.query.filter_by(id=address_id, phone=phone).first()
+    if not item:
+        return jsonify({"error": "نشانی موردنظر پیدا نشد."}), 404
+    was_default = item.is_default
+    db.session.delete(item)
+    db.session.flush()
+    if was_default:
+        next_default = CustomerAddress.query.filter_by(phone=phone).order_by(
+            CustomerAddress.updated_at.desc(), CustomerAddress.id.desc()
+        ).first()
+        if next_default:
+            next_default.is_default = True
+    db.session.commit()
+    return jsonify({"message": "نشانی حذف شد."}), 200
 
 
 @app.post("/api/v1/orders/track")
