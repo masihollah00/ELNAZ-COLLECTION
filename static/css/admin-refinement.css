@@ -131,3 +131,68 @@
 .login-card .primary:hover{background:#805d53}
 .login-card .back-link{padding-top:5px}
 @media(max-width:480px){.login-card{padding:27px 21px}.login-card .admin-brand{font-size:24px}}
+
+/* ELNAZ ADMIN — customer care workspace */
+.crm-head,.returns-admin-head{gap:18px}
+.crm-summary{gap:12px}
+.crm-summary article{position:relative;overflow:hidden;min-height:118px;padding:20px;border-color:#e8dfd8;box-shadow:0 7px 22px #39271c08}
+.crm-summary article:after{content:"";position:absolute;left:-18px;bottom:-28px;width:86px;height:86px;border:1px solid #b9857d26;border-radius:50%;box-shadow:0 0 0 12px #b9857d08}
+.crm-summary article strong{font:29px Georgia,serif;color:#805e54;font-variant-numeric:tabular-nums}
+.crm-search-panel,.crm-list-panel{border-color:#e8dfd8;box-shadow:0 7px 22px #39271c08}
+.crm-search{align-items:end}
+.crm-search label{display:grid;gap:8px;color:#75665e}
+.crm-search input{min-height:43px;padding:12px;border:1px solid #e4dad2;background:#fcfaf8}
+.crm-list-heading{align-items:end}
+.crm-table{min-width:800px}
+.crm-table th{background:#eee8e2;color:#655951}
+.crm-table td{line-height:1.9}
+.crm-detail-link{font-weight:600}
+.returns-count-grid>a{transition:transform .18s,border-color .18s,background .18s}
+.returns-count-grid>a:hover{transform:translateY(-2px);border-color:#c49b8d}
+.returns-count-grid>a.is-selected{box-shadow:inset 0 0 0 1px #b9857d}
+.returns-admin-list{gap:15px}
+.returns-admin-card{border-color:#e7ded7;box-shadow:0 8px 24px #39271c08}
+.returns-admin-card>header{background:#f8f4f0;padding:19px 21px}
+.returns-admin-card>header h2{font-size:15px}
+.returns-customer-grid{padding:18px 21px}
+.returns-customer-grid>div{padding:12px;background:#faf8f5;border:1px solid #eee7e1}
+.returns-item-details,.returns-admin-note{margin-inline:21px;padding:15px}
+.returns-admin-card>footer{padding:17px 21px;background:#fff}
+.returns-update-form input,.returns-update-form select{min-height:42px}
+.support-thread{gap:11px;padding:17px 21px}
+.support-message{position:relative;padding:15px 16px;border:1px solid #eee6df;border-right:3px solid #c4a398;background:#faf7f4}
+.support-message-admin{border-right-color:#78927c;background:#f3f6f1}
+.support-message p{font-size:11px;line-height:2.1}
+.support-message small{display:block;margin-top:8px}
+.support-reply-form{grid-template-columns:minmax(0,1fr) 190px auto;gap:12px}
+.support-reply-form label{gap:8px}
+.support-reply-form textarea,.support-reply-form select{min-height:43px;padding:12px;background:#fcfaf8;border-color:#e4dad2}
+.support-reply-form textarea{resize:vertical;line-height:1.9}
+.support-reply-form button{min-height:43px;white-space:nowrap}
+.admin-orders-empty{padding:38px 20px;background:#fff;border:1px dashed #ded2c9;text-align:center}
+@media(max-width:850px){
+ .crm-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .returns-count-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .support-reply-form{grid-template-columns:1fr 1fr}
+ .support-reply-form label:first-child{grid-column:1/-1}
+ .support-reply-form button{grid-column:1/-1}
+}
+@media(max-width:620px){
+ .crm-head,.returns-admin-head{align-items:flex-start}
+ .crm-summary{grid-template-columns:1fr 1fr}
+ .crm-summary article{min-height:105px;padding:13px}
+ .crm-summary article strong{font-size:22px}
+ .crm-search-panel,.crm-list-panel{padding:15px 11px}
+ .crm-list-heading{align-items:flex-start}
+ .returns-count-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .returns-admin-card>header{padding:14px}
+ .returns-customer-grid{padding:12px;gap:8px}
+ .returns-customer-grid>div{padding:10px}
+ .returns-item-details,.returns-admin-note{margin-inline:12px;padding:12px}
+ .returns-admin-card>footer{padding:13px}
+ .support-thread{padding:12px;gap:8px}
+ .support-message{padding:12px}
+ .support-reply-form{grid-template-columns:1fr}
+ .support-reply-form label:first-child,.support-reply-form button{grid-column:auto}
+ .support-reply-form button{width:100%}
+}
