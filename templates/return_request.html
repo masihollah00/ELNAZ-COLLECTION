@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f4f0"><title>درخواست مرجوعی و تعویض | ELNAZ COLLECTION"><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/admin.css') }}"></head>
+<body class="info-page">
+<header class="site-header"><a class="wordmark" href="/"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><a class="primary-link" href="/pages/returns">شرایط بازگشت ←</a></header>
+<main class="return-public-main">
+<p class="eyebrow">CUSTOMER CARE · ELNAZ</p><h1>درخواست مرجوعی یا تعویض</h1>
+<p class="return-public-intro">اطلاعات سفارش را وارد کنید تا درخواست شما برای بررسی توسط تیم فروشگاه ثبت شود.</p>
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{category}}">{{message}}</div>{% endfor %}{% endwith %}
+<form class="return-public-form" method="post">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>کد سفارش<input name="order_number" maxlength="32" required autocomplete="off" placeholder="کد درج‌شده در تأیید سفارش"></label>
+<label>شماره تماس ثبت‌شده در سفارش<input name="phone" inputmode="tel" maxlength="20" required autocomplete="tel" placeholder="شماره تماس هنگام ثبت سفارش"></label>
+<label>نوع درخواست<select name="request_type" required><option value="">انتخاب کنید</option><option value="return">مرجوعی</option><option value="exchange">تعویض</option></select></label>
+<label>علت درخواست<input name="reason" maxlength="60" required placeholder="مثلاً ایراد کالا یا انتخاب سایز"></label>
+<label class="return-wide">نام کالا و مشخصات موردنظر<textarea name="item_details" maxlength="1000" required rows="3" placeholder="نام کالا، تعداد، سایز/رنگ فعلی و گزینه جایگزین در صورت تعویض"></textarea></label>
+<label class="return-wide">توضیحات تکمیلی (اختیاری)<textarea name="customer_note" maxlength="2000" rows="4" placeholder="هر توضیحی که برای بررسی درخواست لازم است"></textarea></label>
+<button class="solid-button" type="submit">ثبت درخواست برای بررسی</button>
+</form>
+<p class="return-disclaimer">ثبت درخواست به معنی تأیید مرجوعی، تعویض یا بازپرداخت نیست. شرایط کالا و مقررات قابل‌اعمال پس از بررسی سفارش ارزیابی می‌شود. هیچ مبلغی به‌صورت خودکار بازپرداخت و هیچ موجودی‌ای به انبار اضافه نمی‌شود.</p>
+</main><footer class="info-footer">© {{ current_year if current_year is defined else 2026 }} ELNAZ COLLECTION</footer>
+</body></html>
