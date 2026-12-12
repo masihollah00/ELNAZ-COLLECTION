@@ -69,6 +69,21 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn("SECURITY IS NOT A FEATURE", page)
         self.assertIn("مسیح هکرینگ", page)
 
+
+    def test_experience_refinement_stylesheet_is_served_and_accessible(self):
+        response = self.client.get("/static/css/experience-refinement.css")
+        self.assertEqual(response.status_code, 200)
+        css = response.get_data(as_text=True)
+        self.assertIn(":focus-visible", css)
+        self.assertIn("prefers-reduced-motion", css)
+        self.assertIn("@media print", css)
+        self.assertIn("env(safe-area-inset-bottom)", css)
+        for path in ("/", "/customer", "/support", "/returns/request",
+                     "/product/test-product", "/pages/security", "/size-guide", "/admin/login"):
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200)
+            self.assertIn("experience-refinement.css", page.get_data(as_text=True))
+
     def test_admin_login_post_requires_csrf_token(self):
         response = self.client.post("/admin/login", data={
             "username": "not-a-real-user", "password": "not-a-real-password"
