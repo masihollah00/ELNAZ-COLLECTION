@@ -2108,7 +2108,7 @@ def admin_backup_restore_page():
 
 @app.post("/admin/backup/restore")
 @owner_required
-@limiter.limit("2 per hour")
+@limiter.limit("5 per hour")
 def admin_backup_restore():
     """Restore a complete, schema-matched application snapshot in one transaction."""
     uploaded = request.files.get("backup_file")
