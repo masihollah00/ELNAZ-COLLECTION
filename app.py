@@ -868,16 +868,71 @@ def admin_analytics():
     )
 
 
+def build_admin_product_query(args):
+    q = str(args.get("q", "")).strip()[:100]
+    category = str(args.get("category", "")).strip()
+    visibility = str(args.get("visibility", "")).strip()
+    stock_filter = str(args.get("stock", "")).strip()
+    featured = str(args.get("featured", "")).strip()
+    sort = str(args.get("sort", "newest")).strip()
+    query = Product.query
+    if q:
+        term = f"%{q}%"
+        query = query.filter(or_(Product.title.ilike(term), Product.sku.ilike(term), Product.slug.ilike(term)))
+    if category in {"women", "men", "underwear", "hair_accessories"}:
+        query = query.filter_by(category=category)
+    else:
+        category = ""
+    if visibility == "published":
+        query = query.filter_by(is_active=True)
+    elif visibility == "draft":
+        query = query.filter_by(is_active=False)
+    else:
+        visibility = ""
+    if stock_filter == "out":
+        query = query.filter(Product.stock_quantity <= 0)
+    elif stock_filter == "low":
+        query = query.filter(Product.stock_quantity.between(1, 3))
+    elif stock_filter == "available":
+        query = query.filter(Product.stock_quantity > 0)
+    else:
+        stock_filter = ""
+    if featured == "yes":
+        query = query.filter_by(is_featured=True)
+    elif featured == "no":
+        query = query.filter_by(is_featured=False)
+    else:
+        featured = ""
+    sort_options = {
+        "newest": Product.created_at.desc(),
+        "oldest": Product.created_at.asc(),
+        "price_high": Product.price_toman.desc(),
+        "price_low": Product.price_toman.asc(),
+        "stock_low": Product.stock_quantity.asc(),
+        "name": Product.title.asc(),
+    }
+    if sort not in sort_options:
+        sort = "newest"
+    return query, {"q": q, "category": category, "visibility": visibility,
+                   "stock": stock_filter, "featured": featured, "sort": sort}, sort_options
+
+
 @app.get("/admin/products")
 @owner_required
 def admin_products():
-    q = request.args.get("q", "").strip()
-    query = Product.query
-    if q:
-        term = f"%{q[:100]}%"
-        query = query.filter(or_(Product.title.ilike(term), Product.sku.ilike(term)))
-    pagination = query.order_by(Product.created_at.desc()).paginate(page=max(1, request.args.get("page", 1, type=int)), per_page=100, error_out=False)
-    items = pagination.items
+    query, filters, sort_options = build_admin_product_query(request.args)
+    pagination = query.order_by(sort_options[filters["sort"]], Product.id.desc()).paginate(
+        page=max(1, request.args.get("page", 1, type=int)), per_page=50, error_out=False
+    )
+    stats = {
+        "total": Product.query.count(),
+        "published": Product.query.filter_by(is_active=True).count(),
+        "draft": Product.query.filter_by(is_active=False).count(),
+        "out": Product.query.filter(Product.stock_quantity <= 0).count(),
+        "low": Product.query.filter(Product.stock_quantity.between(1, 3)).count(),
+        "featured": Product.query.filter_by(is_featured=True).count(),
+        "filtered": query.count(),
+    }
     edit_id = request.args.get("edit", type=int)
     editing = db.session.get(Product, edit_id) if edit_id else None
     try:
@@ -893,11 +948,48 @@ def admin_products():
     if not isinstance(gallery_urls, list):
         gallery_urls = []
     gallery_urls = [url for url in gallery_urls[:12] if isinstance(url, str) and url.startswith("https://")]
-    return render_template("admin_products.html", products=items, pagination=pagination, editing=editing,
-                           sizes_value=", ".join(variants.get("sizes", [])),
-                           colors_value=", ".join(variants.get("colors", [])),
-                           gallery_urls=gallery_urls,
-                           gallery_value="\n".join(gallery_urls))
+    return render_template(
+        "admin_products.html", products=pagination.items, pagination=pagination,
+        editing=editing, sizes_value=", ".join(variants.get("sizes", [])),
+        colors_value=", ".join(variants.get("colors", [])), gallery_urls=gallery_urls,
+        gallery_value="\n".join(gallery_urls), product_filters=filters, product_stats=stats
+    )
+
+
+@app.post("/admin/products/bulk")
+@owner_required
+def admin_product_bulk():
+    supplied = request.form.get("_csrf", "")
+    expected = session.get("_csrf", "")
+    if not expected or not hmac.compare_digest(supplied, expected):
+        abort(400, description="درخواست معتبر نیست؛ صفحه را تازه‌سازی کنید.")
+    raw_ids = request.form.getlist("product_ids")
+    ids = list(dict.fromkeys(int(value) for value in raw_ids if value.isdigit()))[:100]
+    action = request.form.get("action", "")
+    if not ids:
+        flash("حداقل یک محصول را انتخاب کنید.", "error")
+        return redirect(url_for("admin_products"))
+    if action not in {"publish", "draft", "feature", "unfeature", "archive"}:
+        abort(400)
+    products = Product.query.filter(Product.id.in_(ids)).all()
+    for product in products:
+        if action == "publish":
+            product.is_active = True
+        elif action == "draft":
+            product.is_active = False
+        elif action == "feature":
+            product.is_featured = True
+        elif action == "unfeature":
+            product.is_featured = False
+        elif action == "archive":
+            product.is_active = False
+    db.session.commit()
+    write_audit("products_bulk_updated", "catalog",
+                details=f"action={action}; requested={len(ids)}; changed={len(products)}")
+    labels = {"publish": "منتشر", "draft": "پیش‌نویس", "feature": "ویژه",
+              "unfeature": "از حالت ویژه خارج", "archive": "بایگانی"}
+    flash(f"{len(products)} محصول {labels[action]} شد.", "success")
+    return redirect(url_for("admin_products"))
 
 
 @app.post("/admin/products/save")
@@ -962,6 +1054,7 @@ def admin_product_save():
 @owner_required
 def admin_product_export():
     from flask import Response
+    query, filters, sort_options = build_admin_product_query(request.args)
     output = io.StringIO()
     output.write("\ufeff")
     fields = ["title", "sku", "slug", "category", "description", "price_toman",
@@ -969,7 +1062,7 @@ def admin_product_export():
               "sizes", "colors", "is_active", "is_featured"]
     writer = csv.DictWriter(output, fieldnames=fields)
     writer.writeheader()
-    for product in Product.query.order_by(Product.id.asc()).yield_per(500):
+    for product in query.order_by(sort_options[filters["sort"]], Product.id.desc()).yield_per(500):
         try:
             gallery = json.loads(product.gallery_json or "[]")
             variants = json.loads(product.variants_json or "{}")
@@ -987,7 +1080,7 @@ def admin_product_export():
             "is_featured": "true" if product.is_featured else "false"
         })
     return Response(output.getvalue(), mimetype="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": "attachment; filename=elnaz-products.csv"})
+                    headers={"Content-Disposition": "attachment; filename=elnaz-products-filtered.csv"})
 
 
 @app.post("/admin/products/import")
