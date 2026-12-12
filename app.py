@@ -230,6 +230,29 @@ RETURN_TRANSITIONS = {
 }
 
 
+class SupportTicket(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    ticket_number = db.Column(db.String(24), unique=True, nullable=False, index=True)
+    customer_name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(20), nullable=False, index=True)
+    subject = db.Column(db.String(160), nullable=False)
+    category = db.Column(db.String(30), nullable=False, default="general")
+    status = db.Column(db.String(20), nullable=False, default="open", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class SupportMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    ticket_id = db.Column(db.Integer, db.ForeignKey("support_ticket.id"), nullable=False, index=True)
+    sender = db.Column(db.String(12), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+SUPPORT_STATUSES = {"open": "باز", "answered": "پاسخ داده‌شده", "closed": "بسته‌شده"}
+
+
 class Coupon(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(40), unique=True, nullable=False, index=True)
@@ -1200,6 +1223,107 @@ def admin_return_update(request_id):
                 f"{old_status}->{new_status}; note_present={bool(admin_note)}")
     flash("وضعیت درخواست به‌روزرسانی شد.", "success")
     return redirect(url_for("admin_returns"))
+
+
+@app.post("/api/v1/support/tickets")
+@limiter.limit("5 per hour")
+def create_support_ticket():
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("customer_name", "")).strip()[:120]
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
+    subject = str(data.get("subject", "")).strip()[:160]
+    message = str(data.get("message", "")).strip()[:3000]
+    category = str(data.get("category", "general")).strip()
+    if not name or len(phone) < 7 or len(phone) > 20 or not subject or not message:
+        return jsonify({"error": "نام، شماره تماس، موضوع و متن پیام را کامل کنید."}), 400
+    if category not in {"general", "order", "shipping", "return", "product"}:
+        category = "general"
+    ticket_number = "ELN-SUP-" + secrets.token_hex(4).upper()
+    ticket = SupportTicket(ticket_number=ticket_number, customer_name=name,
+                           phone=phone, subject=subject, category=category)
+    db.session.add(ticket)
+    db.session.flush()
+    db.session.add(SupportMessage(ticket_id=ticket.id, sender="customer", message=message))
+    db.session.commit()
+    write_audit("support_ticket_created", "support_ticket", ticket.id, f"category={category}")
+    return jsonify({"ticket_number": ticket_number, "status": ticket.status,
+                    "message": "درخواست پشتیبانی ثبت شد؛ کد پیگیری را نگه دارید."}), 201
+
+
+@app.post("/api/v1/support/tickets/<ticket_number>/messages")
+@limiter.limit("10 per hour")
+def add_customer_support_message(ticket_number):
+    data = request.get_json(silent=True) or {}
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
+    message = str(data.get("message", "")).strip()[:3000]
+    ticket = SupportTicket.query.filter_by(ticket_number=ticket_number.upper(),
+                                           phone=phone).first()
+    if not ticket:
+        return jsonify({"error": "درخواستی با این کد و شماره تماس پیدا نشد."}), 404
+    if ticket.status == "closed":
+        return jsonify({"error": "این درخواست بسته شده و امکان ارسال پیام جدید ندارد."}), 409
+    if not message:
+        return jsonify({"error": "متن پیام را وارد کنید."}), 400
+    db.session.add(SupportMessage(ticket_id=ticket.id, sender="customer", message=message))
+    ticket.status = "open"
+    ticket.updated_at = datetime.now(timezone.utc)
+    db.session.commit()
+    return jsonify({"message": "پیام شما ثبت شد."}), 201
+
+
+@app.post("/api/v1/support/tickets/lookup")
+@limiter.limit("10 per minute")
+def lookup_support_ticket():
+    data = request.get_json(silent=True) or {}
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
+    ticket_number = str(data.get("ticket_number", "")).strip().upper()[:24]
+    ticket = SupportTicket.query.filter_by(ticket_number=ticket_number, phone=phone).first()
+    if not ticket:
+        return jsonify({"error": "درخواستی با این کد و شماره تماس پیدا نشد."}), 404
+    messages = SupportMessage.query.filter_by(ticket_id=ticket.id).order_by(
+        SupportMessage.created_at.asc(), SupportMessage.id.asc()).limit(100).all()
+    return jsonify({"ticket_number": ticket.ticket_number, "subject": ticket.subject,
+                    "status": ticket.status, "status_label": SUPPORT_STATUSES[ticket.status],
+                    "messages": [{"sender": item.sender, "message": item.message,
+                                  "created_at": item.created_at.isoformat()} for item in messages]})
+
+
+@app.get("/admin/support")
+@owner_required
+def admin_support():
+    status = request.args.get("status", "").strip()
+    query = SupportTicket.query
+    if status in SUPPORT_STATUSES:
+        query = query.filter_by(status=status)
+    tickets = query.order_by(SupportTicket.updated_at.desc()).limit(250).all()
+    counts = {key: SupportTicket.query.filter_by(status=key).count() for key in SUPPORT_STATUSES}
+    messages = {ticket.id: SupportMessage.query.filter_by(ticket_id=ticket.id).order_by(
+        SupportMessage.created_at.asc(), SupportMessage.id.asc()).limit(100).all() for ticket in tickets}
+    return render_template("admin_support.html", tickets=tickets, messages=messages,
+                           counts=counts, selected_status=status, support_statuses=SUPPORT_STATUSES)
+
+
+@app.post("/admin/support/<int:ticket_id>/reply")
+@owner_required
+def admin_support_reply(ticket_id):
+    ticket = db.session.get(SupportTicket, ticket_id)
+    if not ticket:
+        abort(404)
+    message = request.form.get("message", "").strip()[:3000]
+    status = request.form.get("status", "answered")
+    if not message or status not in SUPPORT_STATUSES:
+        flash("متن پاسخ و وضعیت معتبر را وارد کنید.", "error")
+        return redirect(url_for("admin_support"))
+    if ticket.status == "closed" and status != "closed":
+        flash("درخواست بسته‌شده قابل بازگشایی از این فرم نیست.", "error")
+        return redirect(url_for("admin_support"))
+    db.session.add(SupportMessage(ticket_id=ticket.id, sender="admin", message=message))
+    ticket.status = status
+    ticket.updated_at = datetime.now(timezone.utc)
+    db.session.commit()
+    write_audit("support_ticket_replied", "support_ticket", ticket.id, f"status={status}")
+    flash("پاسخ پشتیبانی ثبت شد.", "success")
+    return redirect(url_for("admin_support"))
 
 
 @app.get("/admin/customers")
