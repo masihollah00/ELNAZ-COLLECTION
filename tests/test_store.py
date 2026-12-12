@@ -1380,3 +1380,83 @@ class PrivateSystemDiagnosticsTests(unittest.TestCase):
                 os.environ.pop("SECRET_KEY", None)
             else:
                 os.environ["SECRET_KEY"] = previous
+
+
+class CatalogCsvImportTests(unittest.TestCase):
+    def setUp(self):
+        app.config.update(TESTING=True, SQLALCHEMY_DATABASE_URI="sqlite://",
+                          SESSION_COOKIE_SECURE=False, RATELIMIT_ENABLED=False)
+        self.ctx = app.app_context()
+        self.ctx.push()
+        db.drop_all()
+        db.create_all()
+        self.client = app.test_client()
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = "catalog-import-csrf"
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+        self.ctx.pop()
+
+    def upload_csv(self, csv_text):
+        import io
+        return self.client.post(
+            "/admin/products/import",
+            data={
+                "_csrf": "catalog-import-csrf",
+                "products_csv": (io.BytesIO(csv_text.encode("utf-8-sig")), "catalog.csv"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+
+    def test_import_accepts_persian_numbers_and_farsi_category(self):
+        csv_text = (
+            "title,sku,category,price_toman,compare_at_toman,stock_quantity,image_url,gallery_urls,sizes,colors,is_active,is_featured\n"
+            "مانتو لینن,ELN-IMPORT-1,زنانه,۱۲۵۰۰۰۰,۱۵۰۰۰۰۰,۷,"
+            "https://images.example.com/main.jpg,https://images.example.com/side.jpg|https://images.example.com/detail.jpg,"
+            "S,M,مشکی,کرم,true,false\n"
+        )
+        response = self.upload_csv(csv_text)
+        self.assertIn("درون‌ریزی ۱ محصول".encode(), response.data)
+        product = Product.query.filter_by(sku="ELN-IMPORT-1").one()
+        self.assertEqual(product.price_toman, 1250000)
+        self.assertEqual(product.compare_at_toman, 1500000)
+        self.assertEqual(product.stock_quantity, 7)
+        self.assertEqual(product.category, "women")
+        self.assertEqual(product.image_url, "https://images.example.com/main.jpg")
+        self.assertEqual(json.loads(product.variants_json)["sizes"], ["S", "M"])
+        self.assertEqual(json.loads(product.variants_json)["colors"], ["مشکی", "کرم"])
+        self.assertTrue(product.is_active)
+
+    def test_duplicate_slug_rejects_whole_import_without_partial_changes(self):
+        existing = Product(sku="OLD-001", slug="shared-slug", title="محصول قبلی",
+                           category="women", description="", price_toman=50000,
+                           stock_quantity=1, is_active=True)
+        db.session.add(existing)
+        db.session.commit()
+        csv_text = (
+            "title,sku,slug,category,price_toman,stock_quantity\n"
+            "محصول تازه,NEW-001,shared-slug,men,100000,2\n"
+        )
+        response = self.upload_csv(csv_text)
+        self.assertIn("قبلاً برای کالای دیگری ثبت شده".encode(), response.data)
+        self.assertIsNone(Product.query.filter_by(sku="NEW-001").first())
+        self.assertEqual(Product.query.count(), 1)
+
+    def test_import_rejects_non_https_image_urls(self):
+        csv_text = (
+            "title,sku,category,price_toman,stock_quantity,image_url\n"
+            "محصول تصویر,IMG-001,women,100000,1,http://images.example.com/item.jpg\n"
+        )
+        response = self.upload_csv(csv_text)
+        self.assertIn("آدرس امن HTTPS".encode(), response.data)
+        self.assertIsNone(Product.query.filter_by(sku="IMG-001").first())
+
+    def test_import_requires_owner_and_csrf(self):
+        with self.client.session_transaction() as session:
+            session.pop("owner_authenticated", None)
+        response = self.client.post("/admin/products/import")
+        self.assertEqual(response.status_code, 302)
