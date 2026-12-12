@@ -470,7 +470,7 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn("راهنمای انتخاب".encode(), response.data)
 
     def test_customer_pages_render(self):
-        for path in ["/support", "/size-guide", "/pages/returns"]:
+        for path in ["/support", "/size-guide", "/pages/returns", "/returns/request"]:
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
