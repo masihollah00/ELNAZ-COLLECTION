@@ -1054,6 +1054,7 @@ def admin_coupon_toggle(coupon_id):
 def admin_settings():
     settings = {
         "Uploadcare": bool(os.environ.get("UPLOADCARE_PUBLIC_KEY")),
+        "کلید پایدار نشست مدیر": bool(os.environ.get("SECRET_KEY")),
         "پایگاه داده": bool(os.environ.get("DATABASE_URL")),
         "محدودسازی درخواست پایدار": bool(os.environ.get("RATELIMIT_STORAGE_URI")),
         "درگاه پرداخت": False,
