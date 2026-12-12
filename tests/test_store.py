@@ -1230,3 +1230,84 @@ class AuditExportRegressionTests(unittest.TestCase):
             session["owner_authenticated"] = True
         response = self.client.get("/admin/audit/export.csv?days=999")
         self.assertEqual(response.status_code, 400)
+
+
+class BackupRestoreRegressionTests(unittest.TestCase):
+    def setUp(self):
+        import io
+        self.io = io
+        app.config.update(TESTING=True, SQLALCHEMY_DATABASE_URI="sqlite://",
+                          SESSION_COOKIE_SECURE=False, RATELIMIT_ENABLED=False)
+        self.ctx = app.app_context()
+        self.ctx.push()
+        db.drop_all()
+        db.create_all()
+        self.client = app.test_client()
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = "restore-test-csrf"
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+        self.ctx.pop()
+
+    def test_backup_restore_page_is_owner_only_and_has_confirmed_form(self):
+        with self.client.session_transaction() as session:
+            session.pop("owner_authenticated", None)
+        denied = self.client.get("/admin/backup/restore")
+        self.assertEqual(denied.status_code, 302)
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+        response = self.client.get("/admin/backup/restore")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"confirm_restore", response.data)
+        self.assertIn(b"_csrf", response.data)
+
+    def test_valid_backup_restores_database_transactionally(self):
+        from app import Product
+        product = Product(sku="RESTORE-1", slug="restore-one", title="محصول بازیابی",
+                          category="women", description="snapshot", price_toman=125000,
+                          stock_quantity=7, is_active=True)
+        db.session.add(product)
+        db.session.commit()
+        snapshot = self.client.get("/admin/backup")
+        self.assertEqual(snapshot.status_code, 200)
+        db.session.delete(product)
+        db.session.commit()
+        response = self.client.post(
+            "/admin/backup/restore",
+            data={
+                "_csrf": "restore-test-csrf",
+                "confirm_restore": "بازیابی کامل پایگاه داده",
+                "backup_file": (self.io.BytesIO(snapshot.data), "backup.json"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        restored = Product.query.filter_by(sku="RESTORE-1").first()
+        self.assertIsNotNone(restored)
+        self.assertEqual(restored.stock_quantity, 7)
+        self.assertIn("بازیابی نسخه پشتیبان با موفقیت".encode(), response.data)
+
+    def test_invalid_backup_does_not_change_existing_records(self):
+        from app import Product
+        product = Product(sku="KEEP-1", slug="keep-one", title="باقی بماند",
+                          category="women", description="", price_toman=1000,
+                          stock_quantity=2, is_active=True)
+        db.session.add(product)
+        db.session.commit()
+        response = self.client.post(
+            "/admin/backup/restore",
+            data={
+                "_csrf": "restore-test-csrf",
+                "confirm_restore": "بازیابی کامل پایگاه داده",
+                "backup_file": (self.io.BytesIO(b'{"format":"wrong"}'), "wrong.json"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(Product.query.filter_by(sku="KEEP-1").first())
+        self.assertIn("ساختار یا نسخه فایل پشتیبان".encode(), response.data)
