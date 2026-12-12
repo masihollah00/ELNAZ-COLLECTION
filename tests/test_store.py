@@ -487,5 +487,22 @@ class StoreApiTests(unittest.TestCase):
         self.assertIn(b"category-feature-women", response.data)
         self.assertIn(b"category-feature-hair", response.data)
 
+    def test_cart_and_checkout_experience_markup(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        for marker in [
+            b"cartSummaryNote", b"checkoutReviewItems", b"checkoutReviewTotal",
+            "اطلاعات تحویل سفارش".encode(), "اعتبار کد تخفیف".encode(),
+            "پرداخت آنلاین هنوز فعال نیست".encode()
+        ]:
+            self.assertIn(marker, response.data)
+
+    def test_cart_checkout_script_has_order_review_and_tracking_shortcut(self):
+        response = self.client.get("/static/js/store.js")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"function renderCheckoutReview", response.data)
+        self.assertIn(b"پیگیری همین سفارش", response.data)
+        self.assertIn(b"aria-label", response.data)
+
 if __name__ == "__main__":
     unittest.main()
