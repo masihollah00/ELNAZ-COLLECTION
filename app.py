@@ -176,6 +176,38 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+class ReturnRequest(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False, index=True)
+    order_number = db.Column(db.String(32), nullable=False, index=True)
+    phone = db.Column(db.String(20), nullable=False, index=True)
+    customer_name = db.Column(db.String(120), nullable=False, default="")
+    request_type = db.Column(db.String(12), nullable=False)
+    reason = db.Column(db.String(60), nullable=False)
+    item_details = db.Column(db.String(1000), nullable=False, default="")
+    customer_note = db.Column(db.Text, nullable=False, default="")
+    status = db.Column(db.String(20), nullable=False, default="received", index=True)
+    admin_note = db.Column(db.String(1000), nullable=False, default="")
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+RETURN_STATUSES = {
+    "received": "ثبت‌شده",
+    "reviewing": "در حال بررسی",
+    "approved": "تأیید اولیه",
+    "rejected": "رد شده",
+    "completed": "رسیدگی تکمیل شد",
+}
+RETURN_TRANSITIONS = {
+    "received": {"reviewing", "rejected"},
+    "reviewing": {"approved", "rejected"},
+    "approved": {"completed"},
+    "rejected": set(),
+    "completed": set(),
+}
+
+
 class Coupon(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(40), unique=True, nullable=False, index=True)
@@ -982,6 +1014,97 @@ def admin_order_status(order_id):
     return redirect(url_for("admin_orders"))
 
 
+@app.route("/returns/request", methods=["GET", "POST"])
+@limiter.limit("5 per hour", methods=["POST"])
+def return_request_form():
+    if request.method == "POST":
+        supplied = request.form.get("_csrf", "")
+        expected = session.get("_csrf", "")
+        if not expected or not hmac.compare_digest(supplied, expected):
+            abort(400, description="درخواست معتبر نیست؛ صفحه را تازه‌سازی کنید.")
+        order_number = request.form.get("order_number", "").strip()[:32]
+        phone = normalize_digits(request.form.get("phone", "")).strip()
+        request_type = request.form.get("request_type", "")
+        reason = request.form.get("reason", "").strip()[:60]
+        item_details = request.form.get("item_details", "").strip()[:1000]
+        customer_note = request.form.get("customer_note", "").strip()[:2000]
+        if not order_number or not phone or request_type not in {"return", "exchange"}:
+            flash("کد سفارش، شماره تماس و نوع درخواست را کامل کنید.", "error")
+            return render_template("return_request.html")
+        if len(phone) < 7 or len(phone) > 20 or any(ch not in "+0123456789()- " for ch in phone):
+            flash("شماره تماس معتبر نیست.", "error")
+            return render_template("return_request.html")
+        if not reason or len(reason) < 3 or not item_details:
+            flash("علت درخواست و نام کالا یا اقلام موردنظر را وارد کنید.", "error")
+            return render_template("return_request.html")
+        order = Order.query.filter_by(order_number=order_number, phone=phone).first()
+        if not order:
+            flash("سفارشی با این کد و شماره تماس پیدا نشد.", "error")
+            return render_template("return_request.html")
+        if order.status not in {"shipped", "delivered"}:
+            flash("درخواست بررسی پس از ارسال سفارش امکان‌پذیر است.", "error")
+            return render_template("return_request.html")
+        existing = ReturnRequest.query.filter_by(order_id=order.id).filter(
+            ReturnRequest.status.notin_(["rejected", "completed"])
+        ).first()
+        if existing:
+            flash("برای این سفارش یک درخواست فعال ثبت شده است. برای پیگیری با پشتیبانی تماس بگیرید.", "error")
+            return render_template("return_request.html")
+        record = ReturnRequest(
+            order_id=order.id, order_number=order.order_number, phone=order.phone,
+            customer_name=order.customer_name, request_type=request_type,
+            reason=reason, item_details=item_details, customer_note=customer_note,
+        )
+        db.session.add(record)
+        db.session.commit()
+        write_audit("return_request_created", "return_request", record.id,
+                    f"order={order.order_number}; type={request_type}")
+        flash("درخواست شما ثبت شد. ثبت درخواست به معنی تأیید مرجوعی یا تعویض نیست؛ نتیجه پس از بررسی اعلام می‌شود.", "success")
+        return redirect(url_for("return_request_form"))
+    return render_template("return_request.html")
+
+
+@app.get("/admin/returns")
+@owner_required
+def admin_returns():
+    status = request.args.get("status", "").strip()
+    query = ReturnRequest.query
+    if status in RETURN_STATUSES:
+        query = query.filter_by(status=status)
+    records = query.order_by(ReturnRequest.created_at.desc()).limit(250).all()
+    counts = {key: ReturnRequest.query.filter_by(status=key).count() for key in RETURN_STATUSES}
+    return render_template("admin_returns.html", requests=records, counts=counts,
+                           selected_status=status, return_statuses=RETURN_STATUSES,
+                           return_transitions=RETURN_TRANSITIONS)
+
+
+@app.post("/admin/returns/<int:request_id>/update")
+@owner_required
+def admin_return_update(request_id):
+    record = db.session.get(ReturnRequest, request_id)
+    if not record:
+        abort(404)
+    new_status = request.form.get("status", "")
+    admin_note = request.form.get("admin_note", "").strip()[:1000]
+    if new_status not in RETURN_STATUSES:
+        abort(400)
+    if new_status == record.status:
+        flash("وضعیت درخواست تغییری نکرد.", "success")
+        return redirect(url_for("admin_returns"))
+    if new_status not in RETURN_TRANSITIONS.get(record.status, set()):
+        flash("این تغییر وضعیت برای مرحله فعلی مجاز نیست.", "error")
+        return redirect(url_for("admin_returns"))
+    old_status = record.status
+    record.status = new_status
+    record.admin_note = admin_note
+    record.updated_at = datetime.now(timezone.utc)
+    db.session.commit()
+    write_audit("return_request_updated", "return_request", record.id,
+                f"{old_status}->{new_status}; note_present={bool(admin_note)}")
+    flash("وضعیت درخواست به‌روزرسانی شد.", "success")
+    return redirect(url_for("admin_returns"))
+
+
 @app.get("/admin/customers")
 @owner_required
 def admin_customers():
@@ -1307,6 +1430,14 @@ def sitemap():
     entries = "".join("<url><loc>" + escape(url) + "</loc></url>" for url in urls)
     xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + entries + '</urlset>'
     return Response(xml, mimetype="application/xml")
+
+
+# Create newly introduced additive tables on startup; existing tables are not altered.
+try:
+    with app.app_context():
+        db.create_all()
+except Exception:
+    app.logger.exception("Database table initialization failed")
 
 
 if __name__ == "__main__":
