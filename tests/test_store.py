@@ -1311,3 +1311,45 @@ class BackupRestoreRegressionTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNotNone(Product.query.filter_by(sku="KEEP-1").first())
         self.assertIn("ساختار یا نسخه فایل پشتیبان".encode(), response.data)
+
+
+class PrivateSystemDiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        app.config.update(TESTING=True, SQLALCHEMY_DATABASE_URI="sqlite://",
+                          SESSION_COOKIE_SECURE=False, RATELIMIT_ENABLED=False)
+        self.ctx = app.app_context()
+        self.ctx.push()
+        db.drop_all()
+        db.create_all()
+        self.client = app.test_client()
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+        self.ctx.pop()
+
+    def test_system_diagnostics_are_owner_only(self):
+        response = self.client.get("/admin/system")
+        self.assertEqual(response.status_code, 302)
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+        response = self.client.get("/admin/system")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("مرکز سلامت و آمادگی سیستم".encode(), response.data)
+        self.assertIn("موتور پایگاه داده".encode(), response.data)
+
+    def test_system_diagnostics_never_print_secret_values(self):
+        import os
+        previous = os.environ.get("SECRET_KEY")
+        os.environ["SECRET_KEY"] = "DO_NOT_LEAK_THIS_TEST_SECRET"
+        try:
+            with self.client.session_transaction() as session:
+                session["owner_authenticated"] = True
+            response = self.client.get("/admin/system")
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn(b"DO_NOT_LEAK_THIS_TEST_SECRET", response.data)
+        finally:
+            if previous is None:
+                os.environ.pop("SECRET_KEY", None)
+            else:
+                os.environ["SECRET_KEY"] = previous
