@@ -1,0 +1,25 @@
+{% extends "admin_base.html" %}
+{% block title %}وضعیت سیستم{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">PRIVATE SYSTEM DIAGNOSTICS</p><h1>مرکز سلامت و آمادگی سیستم</h1><p class="muted">این گزارش فقط برای مدیر واردشده قابل مشاهده است و هیچ مقدار محرمانه‌ای نمایش نمی‌دهد.</p></div><span class="admin-store-link">LIVE CHECKS ✦</span></div>
+<section class="system-summary-grid">
+  <article class="admin-card"><span>موتور پایگاه داده</span><strong>{{ database_engine|upper }}</strong></article>
+  <article class="admin-card"><span>حداکثر حجم درخواست</span><strong>{{ max_upload_mb }} MB</strong></article>
+  <article class="admin-card"><span>کوکی امن</span><strong>{{ "فعال" if secure_cookie else "غیرفعال" }}</strong></article>
+</section>
+<section class="admin-card system-check-list">
+  <div class="config-section-heading"><div><p class="eyebrow">OPERATIONAL CHECKLIST</p><h2>بررسی وضعیت سرویس‌ها</h2></div></div>
+  {% for check in checks %}
+  <article class="config-service-row">
+    <div class="config-service-name"><span class="config-service-dot {{ 'is-ready' if check.ready else 'is-pending' }}"></span><b>{{ check.name }}</b></div>
+    <div class="config-service-status"><span class="service-status {{ 'service-status-ready' if check.ready else 'service-status-pending' }}">{{ "تنظیم اولیه موجود" if check.ready else "نیازمند بررسی" }}</span></div>
+    <p>{{ check.detail }}</p>
+  </article>
+  {% endfor %}
+</section>
+<section class="admin-card">
+  <h2>نکته مهم درباره این گزارش</h2>
+  <p>سبز بودن یک ردیف فقط نشان می‌دهد بررسی محدود همان ردیف موفق بوده است؛ این صفحه جایگزین آزمایش سفارش واقعی، پرداخت، آپلود فایل، بازیابی بکاپ یا ارزیابی امنیت زیرساخت نیست.</p>
+  <a class="button" href="{{ url_for('admin_backup_restore_page') }}">رفتن به مرکز پشتیبان‌گیری</a>
+</section>
+{% endblock %}
