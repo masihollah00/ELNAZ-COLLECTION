@@ -576,6 +576,94 @@ def admin_dashboard():
     return render_template("admin_dashboard.html", stats=stats, orders=recent_orders)
 
 
+@app.get("/admin/analytics")
+@owner_required
+def admin_analytics():
+    from collections import Counter
+    from datetime import timedelta
+    from flask import Response
+
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    month_start = today.replace(day=1)
+    all_orders = Order.query.order_by(Order.created_at.desc()).all()
+    valid_orders = [order for order in all_orders if order.status != "cancelled"]
+
+    def order_day(order):
+        created = order.created_at
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        return created.astimezone(timezone.utc).date()
+
+    today_orders = [o for o in valid_orders if order_day(o) == today]
+    month_orders = [o for o in valid_orders if order_day(o) >= month_start]
+    revenue_today = sum(o.total_toman for o in today_orders)
+    revenue_month = sum(o.total_toman for o in month_orders)
+    revenue_all = sum(o.total_toman for o in valid_orders)
+    average_order = round(revenue_all / len(valid_orders)) if valid_orders else 0
+
+    daily_rows = []
+    for offset in range(13, -1, -1):
+        day = today - timedelta(days=offset)
+        day_orders = [o for o in valid_orders if order_day(o) == day]
+        daily_rows.append({
+            "date": day.strftime("%m-%d"),
+            "count": len(day_orders),
+            "revenue": sum(o.total_toman for o in day_orders),
+        })
+
+    product_sales = Counter()
+    product_revenue = Counter()
+    for order in valid_orders:
+        try:
+            rows = json.loads(order.items_json or "[]")
+        except (TypeError, ValueError):
+            rows = []
+        if not isinstance(rows, list):
+            continue
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("title") or "محصول بدون نام")[:220]
+            try:
+                quantity = max(0, int(item.get("quantity", 0)))
+                unit_price = max(0, int(item.get("price_toman", item.get("price", 0))))
+            except (TypeError, ValueError):
+                continue
+            product_sales[title] += quantity
+            product_revenue[title] += quantity * unit_price
+
+    best_sellers = [
+        {"title": title, "quantity": quantity, "revenue": product_revenue[title]}
+        for title, quantity in product_sales.most_common(10)
+    ]
+    status_counts = {
+        key: sum(1 for order in all_orders if order.status == key)
+        for key in ORDER_STATUSES
+    }
+
+    if request.args.get("export") == "csv":
+        output = io.StringIO()
+        output.write("\\ufeff")
+        writer = csv.writer(output)
+        writer.writerow(["date_utc", "order_number", "customer", "status", "total_toman"])
+        for order in valid_orders:
+            writer.writerow([order_day(order).isoformat(), order.order_number,
+                             order.customer_name, ORDER_STATUSES.get(order.status, order.status),
+                             order.total_toman])
+        return Response(output.getvalue(), mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=elnaz-sales-report.csv"})
+
+    return render_template(
+        "admin_analytics.html", revenue_today=revenue_today,
+        revenue_month=revenue_month, revenue_all=revenue_all,
+        orders_today=len(today_orders), orders_month=len(month_orders),
+        orders_all=len(valid_orders), average_order=average_order,
+        daily_rows=daily_rows, best_sellers=best_sellers,
+        status_counts=status_counts, total_records=len(all_orders),
+    )
+
+
 @app.get("/admin/products")
 @owner_required
 def admin_products():
