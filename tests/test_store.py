@@ -1420,7 +1420,7 @@ class CatalogCsvImportTests(unittest.TestCase):
             "S,M,مشکی,کرم,true,false\n"
         )
         response = self.upload_csv(csv_text)
-        self.assertIn("درون‌ریزی ۱ محصول".encode(), response.data)
+        self.assertIn("درون‌ریزی 1 محصول".encode(), response.data)
         product = Product.query.filter_by(sku="ELN-IMPORT-1").one()
         self.assertEqual(product.price_toman, 1250000)
         self.assertEqual(product.compare_at_toman, 1500000)
