@@ -627,7 +627,7 @@ def admin_analytics():
             title = str(item.get("title") or "محصول بدون نام")[:220]
             try:
                 quantity = max(0, int(item.get("quantity", 0)))
-                unit_price = max(0, int(item.get("price_toman", item.get("price", 0))))
+                unit_price = max(0, int(item.get("unit_price_toman", item.get("price_toman", item.get("price", 0)))))
             except (TypeError, ValueError):
                 continue
             product_sales[title] += quantity
