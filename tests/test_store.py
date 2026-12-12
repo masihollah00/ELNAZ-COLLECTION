@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent
+from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent, SupportTicket, SupportMessage
 
 
 class StoreApiTests(unittest.TestCase):
@@ -391,3 +391,45 @@ class StoreApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_customer_support_ticket_requires_matching_phone(self):
+        created = self.client.post("/api/v1/support/tickets", json={
+            "customer_name": "مشتری تست", "phone": "۰۹۱۲۰۰۰۰۰۰۰",
+            "subject": "پیگیری سفارش", "category": "order", "message": "سلام، وضعیت سفارش من چیست؟"
+        })
+        self.assertEqual(created.status_code, 201)
+        ticket_number = created.get_json()["ticket_number"]
+        wrong = self.client.post("/api/v1/support/tickets/lookup", json={
+            "ticket_number": ticket_number, "phone": "09121111111"
+        })
+        self.assertEqual(wrong.status_code, 404)
+        found = self.client.post("/api/v1/support/tickets/lookup", json={
+            "ticket_number": ticket_number, "phone": "09120000000"
+        })
+        self.assertEqual(found.status_code, 200)
+        self.assertEqual(len(found.get_json()["messages"]), 1)
+
+    def test_admin_support_reply_is_owner_only_and_visible_to_customer(self):
+        ticket = SupportTicket(ticket_number="ELN-SUP-TEST0001", customer_name="مشتری تست",
+                               phone="09120000000", subject="سؤال", category="general")
+        db.session.add(ticket)
+        db.session.flush()
+        db.session.add(SupportMessage(ticket_id=ticket.id, sender="customer", message="سؤال مشتری"))
+        db.session.commit()
+        denied = self.client.post(f"/admin/support/{ticket.id}/reply",
+                                  data={"_csrf": "missing", "message": "پاسخ"})
+        self.assertIn(denied.status_code, (302, 400))
+        csrf = "support-test-csrf"
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = csrf
+        saved = self.client.post(f"/admin/support/{ticket.id}/reply",
+                                 data={"_csrf": csrf, "message": "پاسخ مدیر", "status": "answered"})
+        self.assertEqual(saved.status_code, 302)
+        lookup = self.client.post("/api/v1/support/tickets/lookup", json={
+            "ticket_number": ticket.ticket_number, "phone": ticket.phone
+        })
+        self.assertEqual(lookup.status_code, 200)
+        self.assertEqual(lookup.get_json()["status"], "answered")
+        self.assertEqual(lookup.get_json()["messages"][-1]["sender"], "admin")
+
