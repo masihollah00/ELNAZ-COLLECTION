@@ -148,3 +148,5 @@ Do not label the store production-ready until the current GitHub Actions run pas
 - Owner-only audit CSV export with selectable 7/30/90-day or all-history range, no-store response headers, bounded rows, and spreadsheet-formula neutralization.
 
 - Owner-only full JSON backup restore page with explicit confirmation, schema/table/row validation, transaction rollback on failure, and PostgreSQL sequence synchronization.
+
+- Private owner-only operational diagnostics page reports database probe, session configuration, admin credentials presence, Uploadcare key presence, persistent rate-limit storage, and manual backup capabilities without exposing secret values.
