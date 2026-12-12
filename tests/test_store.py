@@ -245,5 +245,84 @@ class StoreApiTests(unittest.TestCase):
 
 
 
+    def test_shipment_details_publish_tracking_data_only_to_matching_order_customer(self):
+        order = Order(
+            order_number="ELN-SHIP-001", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی خصوصی", items_json="[]", total_toman=125000,
+            subtotal_toman=125000, status="preparing"
+        )
+        db.session.add(order)
+        db.session.commit()
+        csrf = "shipment-admin-csrf"
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = csrf
+
+        invalid = self.client.post(
+            f"/admin/orders/{order.id}/shipment",
+            data={"_csrf": csrf, "shipping_provider": "پست",
+                  "tracking_code": "123456", "tracking_url": "javascript:alert(1)"},
+            follow_redirects=False
+        )
+        self.assertEqual(invalid.status_code, 302)
+        db.session.refresh(order)
+        self.assertEqual(order.status, "preparing")
+        self.assertFalse(order.tracking_code)
+
+        saved = self.client.post(
+            f"/admin/orders/{order.id}/shipment",
+            data={"_csrf": csrf, "shipping_provider": "شرکت پست",
+                  "tracking_code": "123456789", "tracking_url": "https://tracking.example/123456789",
+                  "delivery_note": "مرسوله تحویل شرکت پستی شد"},
+            follow_redirects=False
+        )
+        self.assertEqual(saved.status_code, 302)
+        db.session.refresh(order)
+        self.assertEqual(order.status, "shipped")
+        self.assertEqual(order.shipping_provider, "شرکت پست")
+        self.assertEqual(order.tracking_code, "123456789")
+        self.assertIsNotNone(order.shipped_at)
+
+        tracked = self.client.post("/api/v1/orders/track", json={
+            "order_number": order.order_number, "phone": order.phone
+        })
+        self.assertEqual(tracked.status_code, 200)
+        data = tracked.get_json()
+        self.assertEqual(data["shipping_provider"], "شرکت پست")
+        self.assertEqual(data["tracking_code"], "123456789")
+        self.assertEqual(data["tracking_url"], "https://tracking.example/123456789")
+        self.assertEqual(data["delivery_note"], "مرسوله تحویل شرکت پستی شد")
+        self.assertNotIn("address", data)
+
+        wrong_phone = self.client.post("/api/v1/orders/track", json={
+            "order_number": order.order_number, "phone": "09121111111"
+        })
+        self.assertEqual(wrong_phone.status_code, 404)
+
+    def test_order_cannot_be_marked_shipped_without_shipment_record(self):
+        order = Order(
+            order_number="ELN-SHIP-002", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی خصوصی", items_json="[]", total_toman=125000,
+            subtotal_toman=125000, status="preparing"
+        )
+        db.session.add(order)
+        db.session.commit()
+        csrf = "shipment-status-csrf"
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = csrf
+        response = self.client.post(
+            f"/admin/orders/{order.id}/status",
+            data={"_csrf": csrf, "status": "shipped"},
+            follow_redirects=False
+        )
+        self.assertEqual(response.status_code, 302)
+        db.session.refresh(order)
+        self.assertEqual(order.status, "preparing")
+
+
+
 if __name__ == "__main__":
     unittest.main()
