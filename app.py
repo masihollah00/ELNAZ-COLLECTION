@@ -181,6 +181,20 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+class ProductReview(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False, index=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False, index=True)
+    customer_name = db.Column(db.String(120), nullable=False)
+    rating = db.Column(db.Integer, nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(16), nullable=False, default="pending", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+REVIEW_STATUSES = {"pending": "در انتظار بررسی", "approved": "منتشرشده", "rejected": "ردشده"}
+
+
 class OrderStatusEvent(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False, index=True)
@@ -1293,6 +1307,70 @@ def lookup_support_ticket():
                                   "created_at": item.created_at.isoformat()} for item in messages]})
 
 
+@app.post("/api/v1/products/<int:product_id>/reviews")
+@limiter.limit("4 per hour")
+def create_product_review(product_id):
+    data = request.get_json(silent=True) or {}
+    order_number = str(data.get("order_number", "")).strip().upper()[:32]
+    phone = normalize_digits(data.get("phone", "")).strip()[:20]
+    body = str(data.get("body", "")).strip()[:2000]
+    try:
+        rating = int(data.get("rating", 0))
+    except (TypeError, ValueError):
+        rating = 0
+    product = db.session.get(Product, product_id)
+    if not product or not product.is_active:
+        abort(404)
+    if rating not in range(1, 6) or not body or not order_number or not phone:
+        return jsonify({"error": "کد سفارش، شماره تماس، امتیاز و متن نظر را کامل وارد کنید."}), 400
+    order = Order.query.filter_by(order_number=order_number, phone=phone, status="delivered").first()
+    if not order:
+        return jsonify({"error": "فقط سفارش تحویل‌شده با شماره تماس ثبت‌شده امکان ثبت نظر دارد."}), 403
+    try:
+        order_items = json.loads(order.items_json or "[]")
+    except (TypeError, ValueError):
+        order_items = []
+    if not isinstance(order_items, list) or not any(isinstance(item, dict) and str(item.get("product_id")) == str(product.id) for item in order_items):
+        return jsonify({"error": "این محصول در سفارش تحویل‌شده شما وجود ندارد."}), 403
+    if ProductReview.query.filter_by(order_id=order.id, product_id=product.id).first():
+        return jsonify({"error": "برای این محصول از این سفارش قبلاً نظر ثبت شده است."}), 409
+    review = ProductReview(product_id=product.id, order_id=order.id, customer_name=order.customer_name, rating=rating, body=body)
+    db.session.add(review)
+    db.session.commit()
+    write_audit("product_review_submitted", "product_review", review.id, f"product_id={product.id}")
+    return jsonify({"message": "نظر شما ثبت شد و پس از بررسی مدیر منتشر می‌شود."}), 201
+
+
+@app.get("/admin/reviews")
+@owner_required
+def admin_reviews():
+    status = request.args.get("status", "").strip()
+    query = ProductReview.query
+    if status in REVIEW_STATUSES:
+        query = query.filter_by(status=status)
+    reviews = query.order_by(ProductReview.created_at.desc()).limit(300).all()
+    counts = {key: ProductReview.query.filter_by(status=key).count() for key in REVIEW_STATUSES}
+    products = {item.id: item for item in Product.query.filter(Product.id.in_([r.product_id for r in reviews])).all()} if reviews else {}
+    return render_template("admin_reviews.html", reviews=reviews, products=products, counts=counts, selected_status=status, review_statuses=REVIEW_STATUSES)
+
+
+@app.post("/admin/reviews/<int:review_id>/moderate")
+@owner_required
+def moderate_product_review(review_id):
+    review = db.session.get(ProductReview, review_id)
+    if not review:
+        abort(404)
+    status = request.form.get("status", "")
+    if status not in {"approved", "rejected"}:
+        flash("وضعیت انتخاب‌شده معتبر نیست.", "error")
+        return redirect(url_for("admin_reviews"))
+    review.status = status
+    db.session.commit()
+    write_audit("product_review_moderated", "product_review", review.id, f"status={status}")
+    flash("وضعیت نظر به‌روزرسانی شد.", "success")
+    return redirect(url_for("admin_reviews"))
+
+
 @app.get("/admin/support")
 @owner_required
 def admin_support():
@@ -1634,7 +1712,11 @@ def product_page(slug):
     gallery = [url for url in gallery[:12] if isinstance(url, str) and url.startswith("https://")]
     if not isinstance(variants, dict):
         variants = {}
+    reviews = ProductReview.query.filter_by(product_id=product.id, status="approved").order_by(ProductReview.created_at.desc()).limit(30).all()
+    review_count = ProductReview.query.filter_by(product_id=product.id, status="approved").count()
+    average_rating = db.session.query(db.func.avg(ProductReview.rating)).filter_by(product_id=product.id, status="approved").scalar() or 0
     return render_template("product_page.html", product=product,
+                           reviews=reviews, review_count=review_count, average_rating=round(float(average_rating), 1),
                            gallery=gallery[:12],
                            sizes=variants.get("sizes", []) if isinstance(variants.get("sizes", []), list) else [],
                            colors=variants.get("colors", []) if isinstance(variants.get("colors", []), list) else [])
