@@ -479,6 +479,64 @@ class StoreApiTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
 
+    def test_customer_center_page_renders(self):
+        response = self.client.get("/customer")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("مرکز مشتریان".encode(), response.data)
+        self.assertIn(b"customerAccessForm", response.data)
+        self.assertIn(b"customerDashboard", response.data)
+
+    def test_customer_overview_requires_matching_order_and_phone(self):
+        order = Order(
+            order_number="ELN-CUSTOMER-001", customer_name="مشتری نمونه",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی خصوصی", items_json=json.dumps([{
+                "product_id": self.product.id, "title": self.product.title,
+                "quantity": 2, "unit_price_toman": 125000, "size": "M", "color": "کرم"
+            }], ensure_ascii=False),
+            total_toman=250000, subtotal_toman=250000, status="shipped",
+            tracking_code="POST-12345", shipping_provider="شرکت حمل آزمایشی"
+        )
+        db.session.add(order)
+        db.session.flush()
+        db.session.add(OrderStatusEvent(
+            order_id=order.id, event_type="status", title="سفارش ارسال شد",
+            message="مرسوله تحویل شرکت حمل شد.", customer_visible=True
+        ))
+        db.session.add(ReturnRequest(
+            order_id=order.id, order_number=order.order_number, phone=order.phone,
+            customer_name=order.customer_name, request_type="return",
+            reason="تغییر نظر", item_details="محصول آزمایشی"
+        ))
+        db.session.add(SupportTicket(
+            ticket_number="ELN-SUP-TEST001", customer_name=order.customer_name,
+            phone=order.phone, subject="پیگیری سفارش", category="order"
+        ))
+        db.session.add(LoyaltyAccount(
+            phone=order.phone, customer_name=order.customer_name,
+            points=35, lifetime_points=120
+        ))
+        db.session.commit()
+
+        denied = self.client.post("/api/v1/customer/overview", json={
+            "order_number": order.order_number, "phone": "09129999999"
+        })
+        self.assertEqual(denied.status_code, 404)
+
+        response = self.client.post("/api/v1/customer/overview", json={
+            "order_number": order.order_number, "phone": "۰۹۱۲۰۰۰۰۰۰۰"
+        })
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["customer_name"], "مشتری نمونه")
+        self.assertEqual(data["order_count"], 1)
+        self.assertEqual(data["orders"][0]["tracking_code"], "POST-12345")
+        self.assertEqual(data["orders"][0]["items"][0]["quantity"], 2)
+        self.assertEqual(data["orders"][0]["events"][0]["title"], "سفارش ارسال شد")
+        self.assertEqual(data["returns"][0]["status_label"], "ثبت‌شده")
+        self.assertEqual(data["tickets"][0]["ticket_number"], "ELN-SUP-TEST001")
+        self.assertEqual(data["loyalty"]["points"], 35)
+
 
     def test_homepage_category_discovery_section(self):
         response = self.client.get("/")
