@@ -154,7 +154,7 @@ function changeQuantity(id,action,size="",color=""){
   if(action==="remove"||action==="minus"&&item.quantity===1)state.cart=state.cart.filter(x=>x!==item);
   else if(action==="plus"){
     const product=state.products.find(x=>x.id===id),stock=Number.isInteger(Number(item._current_stock))?Number(item._current_stock):product?.stock_quantity;
-    if(item.quantity<Math.min(20,Number(stock)||0))item.quantity++;else return;
+    const limit=Number.isInteger(Number(stock))?Math.min(20,Math.max(0,Number(stock))):20;if(item.quantity<limit)item.quantity++;else return;
   }else if(action==="minus")item.quantity--;
   saveCart();
 }
