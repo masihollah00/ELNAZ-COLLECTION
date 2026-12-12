@@ -1122,3 +1122,26 @@ class StoreApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HomepageAndSecurityRegressionTests(unittest.TestCase):
+    def setUp(self):
+        app.config.update(TESTING=True, SQLALCHEMY_DATABASE_URI='sqlite://', SESSION_COOKIE_SECURE=False, RATELIMIT_ENABLED=False)
+        self.ctx=app.app_context(); self.ctx.push(); db.drop_all(); db.create_all(); self.client=app.test_client()
+    def tearDown(self):
+        db.session.remove(); db.drop_all(); self.ctx.pop()
+    def test_homepage_uses_fuchsia_flagship_styles_and_valid_shop_section(self):
+        response=self.client.get('/')
+        self.assertEqual(response.status_code,200)
+        self.assertIn(b'elnaz-fuchsia-flagship.css',response.data)
+        self.assertIn(b'id="shop"',response.data)
+        self.assertNotIn(b'<section class="section shop-section"    <section',response.data)
+    def test_fuchsia_flagship_stylesheet_is_served(self):
+        response=self.client.get('/static/css/elnaz-fuchsia-flagship.css')
+        self.assertEqual(response.status_code,200)
+        self.assertIn(b'#f01891',response.data)
+    def test_security_information_page_includes_sabotage_and_intrusion_notice(self):
+        response=self.client.get('/pages/security')
+        self.assertEqual(response.status_code,200)
+        self.assertIn('تلاش مخربی'.encode(),response.data)
+        self.assertIn('مسیح هکرینگ'.encode(),response.data)
