@@ -2,21 +2,48 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="{{ product.description[:155] if product.description else product.title }}">
+  {% set seo_description = (product.description|striptags|replace("\\n", " ")|trim)[:160] if product.description else (product.title ~ " | خرید از الناز کالکشن") %}
+  {% set canonical_url = request.base_url %}
+  {% set seo_images = ([product.image_url] if product.image_url else []) + gallery %}
+  {% set product_schema = {
+    "@context":"https://schema.org",
+    "@type":"Product",
+    "name":product.title,
+    "description":seo_description,
+    "sku":product.sku,
+    "category":product.category,
+    "brand":{"@type":"Brand","name":"ELNAZ COLLECTION"},
+    "image":seo_images,
+    "offers":{
+      "@type":"Offer",
+      "url":canonical_url,
+      "priceCurrency":"IRR",
+      "price":product.price_toman * 10,
+      "availability":"https://schema.org/" ~ ("InStock" if product.stock_quantity > 0 else "OutOfStock"),
+      "itemCondition":"https://schema.org/NewCondition"
+    }
+  } %}
+  {% if review_count > 0 %}
+    {% set _ = product_schema.update({"aggregateRating":{"@type":"AggregateRating","ratingValue":average_rating,"reviewCount":review_count}}) %}
+  {% endif %}
+  <meta name="description" content="{{ seo_description }}">
+  <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="theme-color" content="#211b1a">
-  <meta property="og:type" content="product"><meta property="og:title" content="{{ product.title }} | ELNAZ COLLECTION">
-  <meta property="og:description" content="{{ product.description[:180] if product.description else product.title }}">
-  {% if product.image_url %}<meta property="og:image" content="{{ product.image_url }}">{% endif %}
-  <link rel="canonical" href="{{ request.url }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:site_name" content="ELNAZ COLLECTION">
+  <meta property="og:type" content="product">
+  <meta property="og:title" content="{{ product.title }} | ELNAZ COLLECTION">
+  <meta property="og:description" content="{{ seo_description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  {% if product.image_url %}<meta property="og:image" content="{{ product.image_url }}"><meta property="og:image:alt" content="{{ product.title }}">{% endif %}
+  <meta name="twitter:card" content="{{ 'summary_large_image' if product.image_url else 'summary' }}">
+  <meta name="twitter:title" content="{{ product.title }} | ELNAZ COLLECTION">
+  <meta name="twitter:description" content="{{ seo_description }}">
+  {% if product.image_url %}<meta name="twitter:image" content="{{ product.image_url }}">{% endif %}
   <title>{{ product.title }} | ELNAZ COLLECTION</title>
   <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
-  <script type="application/ld+json">{{ {
-    "@context":"https://schema.org","@type":"Product","name":product.title,
-    "description":product.description,"sku":product.sku,
-    "image":([product.image_url] if product.image_url else []) + gallery,
-    "offers":{"@type":"Offer","priceCurrency":"IRR","price":product.price_toman * 10,
-      "availability":"https://schema.org/InStock" if product.stock_quantity > 0 else "https://schema.org/OutOfStock","url":request.url}
-  }|tojson }}</script>
+  <script type="application/ld+json">{{ product_schema|tojson }}</script>
 </head>
 <body class="product-page">
   <div class="announcement product-announcement"><span>ELNAZ COLLECTION</span> · انتخابی برای سلیقه‌ای که جزئیات را می‌بیند</div>
