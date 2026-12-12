@@ -201,6 +201,14 @@ class StoreApiTests(unittest.TestCase):
         record = ReturnRequest.query.one()
         self.assertEqual(record.status, "received")
         self.assertEqual(record.request_type, "exchange")
+        events = OrderStatusEvent.query.filter_by(order_id=order.id).all()
+        self.assertEqual(len(events), 1)
+        self.assertIn("درخواست تعویض", events[0].title)
+        tracked = self.client.post("/api/v1/orders/track", json={
+            "order_number": order.order_number, "phone": order.phone
+        })
+        self.assertEqual(tracked.status_code, 200)
+        self.assertEqual(tracked.get_json()["notifications"][0]["event_type"], "after_sales")
 
     def test_return_request_admin_workflow_enforces_transitions(self):
         order = Order(
@@ -242,6 +250,20 @@ class StoreApiTests(unittest.TestCase):
         db.session.refresh(record)
         self.assertEqual(record.status, "reviewing")
         self.assertEqual(record.admin_note, "در حال بررسی")
+        events = OrderStatusEvent.query.filter_by(order_id=order.id).order_by(
+            OrderStatusEvent.id.asc()
+        ).all()
+        self.assertEqual(len(events), 1)
+        self.assertIn("درخواست مرجوعی", events[0].title)
+        tracked = self.client.post("/api/v1/orders/track", json={
+            "order_number": order.order_number, "phone": order.phone
+        })
+        self.assertEqual(tracked.status_code, 200)
+        notifications = tracked.get_json()["notifications"]
+        self.assertEqual(len(notifications), 1)
+        self.assertIn("در حال بررسی", notifications[0]["message"])
+        self.assertNotIn("یادداشت داخلی", notifications[0]["message"])
+        self.assertNotIn("در حال بررسی", notifications[0]["message"] if "یادداشت داخلی" in notifications[0]["message"] else "")
 
 
 
