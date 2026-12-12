@@ -1,0 +1,46 @@
+{% extends "admin_base.html" %}
+{% block title %}تحلیل فروش{% endblock %}
+{% block content %}
+<div class="page-head analytics-head">
+  <div><p class="eyebrow">ELNAZ · BUSINESS INTELLIGENCE</p><h1>گزارش و تحلیل فروش</h1><p class="muted">تحلیل بر پایه سفارش‌های ثبت‌شده؛ سفارش‌های لغوشده از محاسبات مالی کنار گذاشته شده‌اند.</p></div>
+  <a class="analytics-export" href="{{ url_for('admin_analytics', export='csv') }}">خروجی CSV سفارش‌ها ↓</a>
+</div>
+<section class="analytics-kpis">
+  <article class="analytics-kpi analytics-kpi-dark"><span>ارزش سفارش‌های امروز</span><strong>{{ "{:,}".format(revenue_today) }}</strong><small>تومان · {{ orders_today }} سفارش</small></article>
+  <article class="analytics-kpi"><span>ارزش سفارش‌های این ماه</span><strong>{{ "{:,}".format(revenue_month) }}</strong><small>تومان · {{ orders_month }} سفارش</small></article>
+  <article class="analytics-kpi"><span>ارزش کل سفارش‌های معتبر</span><strong>{{ "{:,}".format(revenue_all) }}</strong><small>تومان · {{ orders_all }} سفارش غیرلغوشده</small></article>
+  <article class="analytics-kpi"><span>میانگین مبلغ سفارش</span><strong>{{ "{:,}".format(average_order) }}</strong><small>تومان · بر اساس سفارش‌های غیرلغوشده</small></article>
+</section>
+<section class="analytics-panel">
+  <header class="analytics-panel-head"><div><p class="eyebrow">LAST 14 DAYS · UTC</p><h2>روند ارزش سفارش‌ها</h2></div><small>مبالغ به تومان</small></header>
+  {% set max_revenue = daily_rows|map(attribute='revenue')|max if daily_rows else 0 %}
+  <div class="analytics-chart" role="img" aria-label="نمودار ارزش سفارش‌های روزانه در ۱۴ روز اخیر">
+    {% for day in daily_rows %}
+    <div class="analytics-bar-column" title="{{ day.date }}: {{ '{:,}'.format(day.revenue) }} تومان · {{ day.count }} سفارش">
+      <span class="analytics-bar-value">{{ "{:,}".format(day.revenue) if day.revenue else "—" }}</span>
+      <div class="analytics-bar-track"><i style="height:{{ (day.revenue / max_revenue * 100)|round|int if max_revenue else 0 }}%"></i></div>
+      <small>{{ day.date }}</small>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="analytics-footnote">روزها بر اساس زمان UTC محاسبه می‌شوند. روزهای بدون سفارش نیز نمایش داده شده‌اند.</p>
+</section>
+<div class="analytics-two-col">
+  <section class="analytics-panel">
+    <header class="analytics-panel-head"><div><p class="eyebrow">PRODUCT PERFORMANCE</p><h2>محصولات پرفروش</h2></div><small>۱۰ مورد برتر بر اساس تعداد</small></header>
+    <div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>محصول</th><th>تعداد</th><th>ارزش اقلام</th></tr></thead><tbody>
+    {% for item in best_sellers %}<tr><td>{{ item.title }}</td><td>{{ item.quantity }}</td><td>{{ "{:,}".format(item.revenue) }} تومان</td></tr>
+    {% else %}<tr><td colspan="3" class="analytics-empty">هنوز داده‌ای برای رتبه‌بندی محصولات وجود ندارد.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="analytics-panel">
+    <header class="analytics-panel-head"><div><p class="eyebrow">ORDER OPERATIONS</p><h2>ترکیب وضعیت سفارش‌ها</h2></div><small>{{ total_records }} سفارش ثبت‌شده</small></header>
+    <div class="analytics-status-list">
+      {% for key, label in order_statuses.items() %}
+      <div><span>{{ label }}</span><b>{{ status_counts.get(key, 0) }}</b></div>
+      {% endfor %}
+    </div>
+    <p class="analytics-footnote">وضعیت‌ها از تمام سفارش‌ها شمارش شده‌اند؛ مبالغ سفارش‌های لغوشده در شاخص‌های مالی محاسبه نشده است.</p>
+  </section>
+</div>
+{% endblock %}
