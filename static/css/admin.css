@@ -247,3 +247,18 @@ a.admin-stat-card:hover{transform:translateY(-3px);border-color:#c79b87}
 .analytics-status-list b{font:16px Georgia;color:#8f5753}
 @media(max-width:900px){.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-two-col{grid-template-columns:1fr}}
 @media(max-width:620px){.analytics-head{align-items:flex-start;flex-direction:column;gap:12px}.analytics-kpis{gap:8px}.analytics-kpi{padding:13px}.analytics-kpi>strong{font-size:19px}.analytics-panel{padding:15px 11px}.analytics-chart{gap:3px;height:190px}.analytics-bar-track{height:120px}.analytics-bar-value{font-size:6px}.analytics-bar-column>small{font-size:7px}}
+
+
+/* ELNAZ ADMIN — security audit */
+.audit-security-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.audit-security-stats article{display:flex;flex-direction:column;gap:8px;padding:20px;background:#fff;border:1px solid var(--line)}
+.audit-security-stats article span{font-size:10px;color:var(--muted)}
+.audit-security-stats article strong{font:30px Georgia;color:#302523}
+.audit-security-stats article small{font-size:9px;color:#95877e}
+.audit-notice{margin:0 0 16px;padding:13px 15px;background:#f6f1ed;border-right:3px solid #a97970;color:#67564e;font-size:10px;line-height:2}
+.audit-table-wrap{overflow:auto}.audit-table-wrap table{min-width:650px}
+.audit-event{display:inline-flex;padding:5px 8px;background:#f3efeb;color:#64564f;font-size:9px}
+.audit-event-failed{background:#f9e9e7;color:#9d3932}
+.audit-event-success{background:#eaf3ed;color:#35684a}
+.audit-empty{text-align:center;padding:25px!important;color:var(--muted)}
+@media(max-width:620px){.audit-security-stats{gap:8px}.audit-security-stats article{padding:13px}.audit-security-stats article strong{font-size:25px}}
