@@ -1722,6 +1722,11 @@ def product_page(slug):
                            colors=variants.get("colors", []) if isinstance(variants.get("colors", []), list) else [])
 
 
+@app.get("/size-guide")
+def size_guide_page():
+    return render_template("size_guide.html", current_year=datetime.now(timezone.utc).year)
+
+
 @app.get("/robots.txt")
 def robots():
     return "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: " + request.url_root.rstrip("/") + "/sitemap.xml\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
