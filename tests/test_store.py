@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from app import app, db, Product, Coupon, Order, LoyaltyAccount
+from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest
 
 
 class StoreApiTests(unittest.TestCase):
@@ -169,6 +169,80 @@ class StoreApiTests(unittest.TestCase):
             "phone": "09121111111",
         })
         self.assertEqual(wrong_phone.status_code, 404)
+
+
+    def test_return_request_requires_matching_order_and_shipped_order(self):
+        order = Order(
+            order_number="ELN-RETURN-001", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی آزمایشی", items_json="[]", total_toman=125000,
+            subtotal_toman=125000, status="delivered"
+        )
+        db.session.add(order)
+        db.session.commit()
+        csrf = "return-form-csrf"
+        with self.client.session_transaction() as session:
+            session["_csrf"] = csrf
+
+        wrong_phone = self.client.post("/returns/request", data={
+            "_csrf": csrf, "order_number": order.order_number,
+            "phone": "09121111111", "request_type": "return",
+            "reason": "ایراد کالا", "item_details": "پیراهن آزمایشی",
+        })
+        self.assertEqual(wrong_phone.status_code, 200)
+        self.assertEqual(ReturnRequest.query.count(), 0)
+
+        valid = self.client.post("/returns/request", data={
+            "_csrf": csrf, "order_number": order.order_number,
+            "phone": "۰۹۱۲۰۰۰۰۰۰۰", "request_type": "exchange",
+            "reason": "انتخاب سایز", "item_details": "پیراهن؛ سایز M به L",
+        })
+        self.assertEqual(valid.status_code, 302)
+        record = ReturnRequest.query.one()
+        self.assertEqual(record.status, "received")
+        self.assertEqual(record.request_type, "exchange")
+
+    def test_return_request_admin_workflow_enforces_transitions(self):
+        order = Order(
+            order_number="ELN-RETURN-002", customer_name="مشتری آزمایشی",
+            phone="09120000000", province="تهران", city="تهران",
+            address="نشانی آزمایشی", items_json="[]", total_toman=125000,
+            subtotal_toman=125000, status="delivered"
+        )
+        db.session.add(order)
+        db.session.flush()
+        record = ReturnRequest(
+            order_id=order.id, order_number=order.order_number,
+            phone=order.phone, customer_name=order.customer_name,
+            request_type="return", reason="ایراد کالا",
+            item_details="پیراهن آزمایشی"
+        )
+        db.session.add(record)
+        db.session.commit()
+        csrf = "return-admin-csrf"
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = csrf
+
+        invalid = self.client.post(
+            f"/admin/returns/{record.id}/update",
+            data={"_csrf": csrf, "status": "completed", "admin_note": "بررسی"},
+            follow_redirects=False
+        )
+        self.assertEqual(invalid.status_code, 302)
+        db.session.refresh(record)
+        self.assertEqual(record.status, "received")
+
+        reviewing = self.client.post(
+            f"/admin/returns/{record.id}/update",
+            data={"_csrf": csrf, "status": "reviewing", "admin_note": "در حال بررسی"},
+            follow_redirects=False
+        )
+        self.assertEqual(reviewing.status_code, 302)
+        db.session.refresh(record)
+        self.assertEqual(record.status, "reviewing")
+        self.assertEqual(record.admin_note, "در حال بررسی")
+
 
 
 if __name__ == "__main__":
