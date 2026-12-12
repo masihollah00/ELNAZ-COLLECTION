@@ -1,0 +1,12 @@
+{% extends "admin_base.html" %}
+{% block title %}نظرات محصولات{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">ELNAZ · CUSTOMER VOICE</p><h1>نظرات و امتیازهای محصولات</h1><p class="muted">فقط نظر خریداران سفارش‌های تحویل‌شده ثبت می‌شود و انتشار با تأیید مدیر است.</p></div></div>
+<section class="returns-count-grid">{% for key,label in review_statuses.items() %}<a href="{{url_for('admin_reviews',status=key)}}" {% if selected_status==key %}class="is-selected"{% endif %}><span>{{label}}</span><strong>{{counts[key]}}</strong></a>{% endfor %}<a href="{{url_for('admin_reviews')}}"><span>همه نظرات</span><strong>{{counts.values()|sum}}</strong></a></section>
+<div class="returns-admin-list">
+{% for review in reviews %}<article class="returns-admin-card"><header><div><span class="eyebrow">کد نظر #{{review.id}} · سفارش #{{review.order_id}}</span><h2>{{products[review.product_id].title if review.product_id in products else 'محصول حذف‌شده'}}</h2><small>{{review.customer_name}} · {{review.created_at.strftime("%Y-%m-%d %H:%M")}}</small></div><span class="return-status">{{review_statuses[review.status]}}</span></header>
+<p class="review-stars" aria-label="امتیاز {{review.rating}} از ۵">{% for n in range(1,6) %}{{'★' if n<=review.rating else '☆'}}{% endfor %}</p><p class="review-body">{{review.body}}</p>
+{% if review.status=='pending' %}<footer class="review-actions"><form method="post" action="{{url_for('moderate_product_review',review_id=review.id)}}"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="status" value="approved"><button class="primary" type="submit">تأیید و انتشار</button></form><form method="post" action="{{url_for('moderate_product_review',review_id=review.id)}}"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="status" value="rejected"><button type="submit">رد نظر</button></form></footer>{% endif %}</article>
+{% else %}<div class="panel">نظری در این بخش ثبت نشده است.</div>{% endfor %}
+</div>
+{% endblock %}
