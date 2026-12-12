@@ -14,7 +14,7 @@ Premium Persian RTL fashion-commerce platform for women's, men's and children's 
 - Rate limits on public product and order APIs and admin login.
 - Versioned database schema with Flask-Migrate/Alembic; Render runs migrations before the web process.
 - Product creation, editing, publishing, SKU, price, sale price, stock, sizes and colors.
-- Secure multi-image product gallery uploads through Cloudinary, with image type, dimension and size checks.
+- Secure multi-image product gallery uploads through Uploadcare, with image type, dimension and size checks.
 - Bulk CSV import/upsert for up to 2,000 real products, full CSV export and paginated owner catalogue.
 - SEO-friendly individual product pages with canonical/Open Graph metadata and Product structured data.
 - Persistent browser-side product comparison (up to four items) and favorites.
@@ -50,7 +50,7 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 1. Create a Blueprint from this repository.
 2. Ensure PostgreSQL is provisioned and `DATABASE_URL` is connected.
 3. Set `SECRET_KEY`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` as private environment variables.
-4. For product image uploads, create a Cloudinary account and set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in Render. These are server-side secrets; never put them in browser code.
+4. For product image uploads, create an Uploadcare project and set `UPLOADCARE_PUBLIC_KEY` in Render. The public key is used server-side for direct uploads; do not expose secret keys in browser code. These are server-side secrets; never put them in browser code.
 5. For production rate limiting across restarts/instances, set `RATELIMIT_STORAGE_URI` to a managed Redis-compatible storage URL.
 6. Shipping rules can be set with `SHIPPING_FLAT_TOMAN` and `FREE_SHIPPING_THRESHOLD_TOMAN` (toman). Leave both at 0 until real delivery prices are approved.
 7. Payment, shipping API, and Enamad variables are placeholders for secure configuration only; the integrations are not considered active until their provider-specific implementation and approval are complete.
@@ -65,7 +65,7 @@ Open http://localhost:5000. Admin: http://localhost:5000/admin/login.
 - SMS is intentionally excluded.
 - Real product data, photographs, shipping terms, return policy, and customer support details must be supplied by the store owner.
 - Enamad, Torob feed onboarding, domain, shipping provider, payment gateway and gift-service connections require the owner's verified accounts, exact provider specifications and approvals. No unverified integration is represented as active.
-- Cloudinary image upload requires the three Cloudinary environment variables above. URL-based gallery images must use HTTPS.
+- Uploadcare image uploads require `UPLOADCARE_PUBLIC_KEY`; uploaded files are stored permanently and delivered through the Uploadcare CDN. URL-based gallery images must use HTTPS.
 - The current order form is an order request flow, not a paid checkout.
 - Regression tests cover product details, variant validation, stock reservation, and private order tracking; A GitHub Actions workflow is configured to compile the Python files and run them on pushes and pull requests.
 - Before public launch, configure persistent rate-limit storage, managed database backups, deployment monitoring, owner-approved delivery/returns wording, a security review, and verified product content.
