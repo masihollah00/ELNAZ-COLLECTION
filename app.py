@@ -2209,6 +2209,41 @@ def admin_backup_restore():
     return redirect(url_for("admin_backup_restore_page"))
 
 
+
+@app.get("/admin/system")
+@owner_required
+def admin_system_status():
+    """Private operational checks; never reveal secret values or connection strings."""
+    checks = []
+    try:
+        db.session.execute(text("SELECT 1"))
+        database_ok = True
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Private system status database probe failed")
+        database_ok = False
+    checks.extend([
+        {"name": "پایگاه داده", "ready": database_ok,
+         "detail": "اتصال و اجرای پرس‌وجوی آزمایشی موفق بود." if database_ok else "اتصال پایگاه داده در دسترس نیست."},
+        {"name": "نشست امن مدیر", "ready": bool(os.environ.get("SECRET_KEY")) and
+         os.environ.get("COOKIE_SECURE", "true").lower() == "true",
+         "detail": "کلید پایدار و کوکی امن تنظیم شده‌اند." if bool(os.environ.get("SECRET_KEY")) and
+         os.environ.get("COOKIE_SECURE", "true").lower() == "true" else "SECRET_KEY پایدار و COOKIE_SECURE=true را بررسی کنید."},
+        {"name": "دسترسی مدیر", "ready": bool(os.environ.get("ADMIN_USERNAME") and os.environ.get("ADMIN_PASSWORD")),
+         "detail": "اطلاعات ورود مدیر تعریف شده‌اند." if os.environ.get("ADMIN_USERNAME") and os.environ.get("ADMIN_PASSWORD") else "اطلاعات ورود مدیر در محیط اجرا کامل نیست."},
+        {"name": "آپلود تصویر", "ready": bool(os.environ.get("UPLOADCARE_PUBLIC_KEY")),
+         "detail": "کلید عمومی آپلود تعریف شده است؛ آپلود واقعی باید جداگانه آزمایش شود." if os.environ.get("UPLOADCARE_PUBLIC_KEY") else "UPLOADCARE_PUBLIC_KEY تنظیم نشده است."},
+        {"name": "محدودسازی درخواست پایدار", "ready": bool(os.environ.get("RATELIMIT_STORAGE_URI")),
+         "detail": "ذخیره‌ساز پایدار تعریف شده است." if os.environ.get("RATELIMIT_STORAGE_URI") else "محدودسازی فعلی حافظه‌ای است و بین چند نمونه سرور مشترک نیست."},
+        {"name": "نسخه پشتیبان", "ready": True,
+         "detail": "دانلود و بازیابی دستی در برنامه موجود است؛ زمان‌بندی خودکار و ذخیره خارج از سرور نیازمند سرویس بیرونی است."},
+    ])
+    return render_template("admin_system.html", checks=checks,
+                           database_engine=db.engine.dialect.name,
+                           secure_cookie=app.config.get("SESSION_COOKIE_SECURE", False),
+                           max_upload_mb=app.config.get("MAX_CONTENT_LENGTH", 0) // (1024 * 1024))
+
+
 @app.get("/admin/settings")
 @owner_required
 def admin_settings():
