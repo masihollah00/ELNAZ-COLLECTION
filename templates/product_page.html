@@ -98,7 +98,7 @@
       <form id="productPageAdd" class="product-buy-form">
         {% if sizes %}<label class="variant-field">سایز موردنظر<select name="size" required><option value="">انتخاب سایز</option>{% for size in sizes %}<option value="{{ size }}">{{ size }}</option>{% endfor %}</select></label>{% endif %}
         {% if colors %}<label class="variant-field">رنگ موردنظر<select name="color" required><option value="">انتخاب رنگ</option>{% for color in colors %}<option value="{{ color }}">{{ color }}</option>{% endfor %}</select></label>{% endif %}
-        <label class="product-quantity-field">تعداد خرید <span class="product-quantity-control"><button type="button" id="productQtyMinus" aria-label="کم کردن تعداد">−</button><input id="productQuantity" name="quantity" type="number" min="1" max="{{ product.stock_quantity }}" value="1" inputmode="numeric"><button type="button" id="productQtyPlus" aria-label="افزایش تعداد">+</button></span></label>
+        <label class="product-quantity-field">تعداد خرید <span class="product-quantity-control"><button type="button" id="productQtyMinus" aria-label="کم کردن تعداد">−</button><input id="productQuantity" name="quantity" type="number" min="1" max="{{ [product.stock_quantity, 20]|min }}" value="1" inputmode="numeric"><button type="button" id="productQtyPlus" aria-label="افزایش تعداد">+</button></span></label>
         <p class="product-live-total">مبلغ این انتخاب: <strong id="productLiveTotal">{{ "{:,}".format(product.price_toman) }} تومان</strong></p>
         <div class="product-action-row"><button class="solid-button product-add-button" type="submit">افزودن به سبد خرید <span aria-hidden="true">←</span></button><button type="button" id="productFavoriteToggle" class="product-secondary-action" aria-pressed="false">♡ ذخیره</button></div>
         <p id="productPageMessage" class="detail-error" role="status" aria-live="polite"></p>
@@ -191,7 +191,7 @@
     const formatMoney=value=>Number(value).toLocaleString("fa-IR")+" تومان";
     function updateProductQuantity(){
       if(!quantityInput)return;
-      const qty=Math.max(1,Math.min(productStock,Number.parseInt(quantityInput.value,10)||1));
+      const qty=Math.max(1,Math.min(20,productStock,Number.parseInt(quantityInput.value,10)||1));
       quantityInput.value=String(qty);
       if(totalLabel)totalLabel.textContent=formatMoney(productPrice*qty);
     }
@@ -226,7 +226,7 @@
     const form=document.getElementById("productPageAdd");
     if(form)form.addEventListener("submit",event=>{
       event.preventDefault();
-      const values=new FormData(form),quantity=Math.max(1,Math.min(productStock,Number.parseInt(values.get("quantity"),10)||1));
+      const values=new FormData(form),quantity=Math.max(1,Math.min(20,productStock,Number.parseInt(values.get("quantity"),10)||1));
       const item={product_id:productId,title:{{ product.title|tojson }},price_toman:productPrice,quantity,size:values.get("size")||"",color:values.get("color")||""};
       let cart=[];try{const old=JSON.parse(localStorage.getItem("elnaz-cart")||"[]");if(Array.isArray(old))cart=old}catch{}
       const existing=cart.find(row=>row.product_id===item.product_id&&row.size===item.size&&row.color===item.color);
