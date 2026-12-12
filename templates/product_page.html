@@ -59,6 +59,19 @@
       <a class="product-page-back" href="/#shop">← بازگشت و مشاهده سایر انتخاب‌ها</a>
     </section>
   </main>
+
+  <section class="product-reviews" id="reviews">
+    <div class="reviews-heading"><div><p class="eyebrow">CUSTOMER VOICE</p><h2>تجربه خریداران</h2></div><div class="reviews-score"><strong>{{ '%.1f'|format(average_rating) }}</strong><span>★</span><small>{{ review_count }} نظر تأییدشده</small></div></div>
+    {% for review in reviews %}<article class="public-review"><div class="public-review-meta"><b>{{ review.customer_name }}</b><span>{% for n in range(1,6) %}{{'★' if n<=review.rating else '☆'}}{% endfor %}</span></div><p>{{ review.body }}</p><small>خریدار تأییدشده</small></article>{% else %}<p class="reviews-empty">هنوز نظری برای این محصول منتشر نشده است.</p>{% endfor %}
+    <div class="review-submit"><h3>ثبت تجربه خرید</h3><p>ثبت نظر فقط برای سفارش تحویل‌شده‌ای که این محصول را داشته باشد امکان‌پذیر است. نظر پس از بررسی مدیر منتشر می‌شود.</p>
+      <form id="productReviewForm" class="review-form"><label>کد سفارش<input name="order_number" maxlength="32" required></label><label>شماره تماس ثبت‌شده<input name="phone" inputmode="tel" maxlength="20" required></label><label>امتیاز<select name="rating" required><option value="">انتخاب امتیاز</option><option value="5">۵ ـ عالی</option><option value="4">۴ ـ خوب</option><option value="3">۳ ـ متوسط</option><option value="2">۲ ـ ضعیف</option><option value="1">۱ ـ خیلی ضعیف</option></select></label><label class="review-full">نظر شما<textarea name="body" rows="4" maxlength="2000" required></textarea></label><button class="solid-button" type="submit">ارسال نظر برای بررسی</button><p id="reviewFormMessage" role="status" aria-live="polite"></p></form>
+    </div>
+  </section>
+  <script>
+  const reviewForm=document.getElementById("productReviewForm");
+  if(reviewForm)reviewForm.addEventListener("submit",async event=>{event.preventDefault();const payload=Object.fromEntries(new FormData(reviewForm).entries());const result=document.getElementById("reviewFormMessage");try{const response=await fetch("/api/v1/products/{{ product.id }}/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();result.textContent=response.ok?data.message:(data.error||"ثبت نظر انجام نشد.");if(response.ok)reviewForm.reset()}catch{result.textContent="ارتباط برقرار نشد؛ دوباره تلاش کنید."}});
+  </script>
+
   <footer class="info-footer">© {{ current_year if current_year is defined else 2026 }} ELNAZ COLLECTION · با احترام به انتخاب شما</footer>
   <script>
     document.querySelectorAll("[data-image]").forEach(button=>button.addEventListener("click",()=>{
