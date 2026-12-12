@@ -364,11 +364,18 @@ def add_security_headers(response):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    response.headers.setdefault("X-Download-Options", "noopen")
+    response.headers.setdefault("X-DNS-Prefetch-Control", "off")
+    if request.is_secure:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     response.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
-        "form-action 'self'; img-src 'self' https: data:; "
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; "
+        "frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'; "
+        "img-src 'self' https: data:; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com data:; "
         "script-src 'self' 'unsafe-inline'; connect-src 'self'; upgrade-insecure-requests"
@@ -2129,6 +2136,17 @@ INFO_PAGES = {
             ("قیمت و موجودی", "قیمت و موجودی در زمان ثبت درخواست از اطلاعات سامانه خوانده می‌شود. تأیید نهایی سفارش پس از بررسی فروشگاه انجام خواهد شد."),
             ("پرداخت", "پرداخت آنلاین هنوز در این نسخه فعال نشده است. اطلاعات کارت یا رمز بانکی را در فرم سایت وارد نکنید."),
             ("اطلاعات محصول", "تصاویر، توضیحات، سایزبندی و مشخصات هر کالا باید پیش از انتشار توسط صاحب فروشگاه بررسی و تأیید شوند.")
+        ]
+    },
+    "security": {
+        "title": "امنیت و حفاظت سامانه", "eyebrow": "SECURITY & TRUST",
+        "intro": "حفاظت از اطلاعات مشتریان و پایداری فروشگاه با کنترل‌های امنیتی چندلایه دنبال می‌شود؛ هیچ سامانه اینترنتی مصونیت صددرصدی ندارد.",
+        "sections": [
+            ("حفاظت از پنل مدیریت", "دسترسی مدیریتی نیازمند احراز هویت است. ارسال فرم‌های مدیریتی با توکن ضد جعل درخواست بررسی می‌شود و تلاش‌های ورود محدود و ثبت می‌شوند."),
+            ("دفاع در لایه وب", "سیاست امنیت محتوا، محدودیت نمایش در قاب، جلوگیری از MIME sniffing، سیاست ارجاع امن و کوکی نشست HttpOnly و SameSite برای کاهش برخی حملات رایج فعال هستند."),
+            ("محدودسازی درخواست‌ها", "برای ورود مدیریت و برخی APIها محدودیت تعداد درخواست تعریف شده است. برای اثرگذاری یکسان میان چند نمونه سرور، ذخیره‌ساز مشترک محدودسازی درخواست باید در زیرساخت تنظیم شود."),
+            ("حفاظت از اطلاعات", "اطلاعات سفارش فقط برای انجام و پیگیری سفارش استفاده می‌شود. رمزهای عبور و کلیدهای محرمانه نباید در پیام‌ها، کد عمومی یا تصاویر منتشر شوند."),
+            ("محدودیت و مسئولیت", "این کنترل‌ها خطر را کاهش می‌دهند اما جایگزین به‌روزرسانی مداوم، پشتیبان‌گیری امن، پایش زیرساخت و سرویس مقابله با حملات حجمی در سطح میزبان نیستند. هرگونه آزمون امنیتی باید فقط با مجوز صاحب سامانه انجام شود.")
         ]
     },
     "about": {
