@@ -1,0 +1,89 @@
+/* ELNAZ COLLECTION — premium experience pack 02: 50 focused refinements */
+/* 01 */ html{scroll-padding-top:96px}
+/* 02 */ body{ text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+/* 03 */ img{max-width:100%}
+/* 04 */ button{touch-action:manipulation}
+/* 05 */ :where(button,a,input,select,textarea){transition-color:.18s ease}
+/* 06 */ :where(.primary-link,.solid-button,.solid-button:visited){text-decoration:none}
+/* 07 */ .site-header{backdrop-filter:saturate(1.08)}
+/* 08 */ .wordmark{white-space:nowrap}
+/* 09 */ .main-nav a{padding-block:10px}
+/* 10 */ .header-actions .icon-button{border-radius:50%;position:relative}
+/* 11 */ .header-actions .icon-button:focus-visible{outline-offset:4px}
+/* 12 */ .announcement{padding-inline:12px;line-height:1.7}
+/* 13 */ .hero-copy{max-width:620px}
+/* 14 */ .hero-description{max-width:48ch;line-height:2.2}
+/* 15 */ .hero-note{display:flex;align-items:center;gap:12px}
+/* 16 */ .hero-art{border-radius:2px}
+/* 17 */ .hero-art .art-stamp{z-index:2}
+/* 18 */ .trust-strip{align-items:stretch}
+/* 19 */ .trust-strip>div{display:flex;align-items:center;gap:12px}
+/* 20 */ .category-editorial-heading{gap:20px}
+/* 21 */ .category-feature{position:relative;isolation:isolate;overflow:hidden}
+/* 22 */ .category-feature-title{line-height:1.7;text-wrap:balance}
+/* 23 */ .category-feature-cta{display:inline-flex;align-items:center;gap:8px}
+/* 24 */ .style-editorial-heading{max-width:760px}
+/* 25 */ .style-card-copy{line-height:1.9}
+/* 26 */ .shop-section{scroll-margin-top:96px}
+/* 27 */ .shop-toolbar{z-index:4;backdrop-filter:blur(12px)}
+/* 28 */ .category-tabs{scrollbar-width:thin;overscroll-behavior-x:contain}
+/* 29 */ .category-tab{white-space:nowrap;min-height:42px}
+/* 30 */ .search-field{min-width:0}
+/* 31 */ .catalog-filters{align-items:end}
+/* 32 */ .catalog-filter-summary{overflow-wrap:anywhere}
+/* 33 */ .product-grid{contain:layout style}
+/* 34 */ .product-card{min-width:0;display:flex;flex-direction:column}
+/* 35 */ .product-visual{position:relative;overflow:hidden}
+/* 36 */ .product-image{width:100%;display:block;cursor:zoom-in}
+/* 37 */ .product-image img{display:block;width:100%;height:100%;object-fit:cover}
+/* 38 */ .product-quick-actions button{min-width:40px;min-height:40px}
+/* 39 */ .product-info{display:flex;flex:1;flex-direction:column}
+/* 40 */ .product-title-button{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* 41 */ .product-meta{margin-top:auto;gap:12px;flex-wrap:wrap}
+/* 42 */ .product-price{font-variant-numeric:tabular-nums}
+/* 43 */ .add-to-cart{min-height:42px}
+/* 44 */ .catalog-empty{max-width:680px;margin-inline:auto}
+/* 45 */ .cart-drawer{overscroll-behavior-y:contain}
+/* 46 */ .cart-row{align-items:start}
+/* 47 */ .quantity-control button{min-width:36px;min-height:36px}
+/* 48 */ .checkout-form-heading{scroll-margin-top:90px}
+/* 49 */ .product-detail-content{overflow-wrap:anywhere}
+/* 50 */ .editorial-footer{line-height:2}
+@media(max-width:760px){
+ .site-header{height:auto;min-height:70px;padding:12px 4%;grid-template-columns:auto 1fr auto;gap:12px}
+ .main-nav{display:none;position:absolute;inset-block-start:100%;inset-inline:0;z-index:20;background:#fffdfa;padding:16px 5%;border-bottom:1px solid var(--line);box-shadow:0 18px 30px #29211b12;grid-column:1/-1;flex-direction:column;align-items:stretch;gap:4px}
+ .main-nav.open{display:flex}
+ .main-nav a{padding:12px 8px;border-bottom:1px solid #eee8e2}
+ .mobile-menu{display:inline-flex;align-items:center;justify-content:center}
+ .wordmark-main{font-size:clamp(20px,5vw,27px)}
+ .header-actions{gap:6px}
+ .header-actions .icon-button{min-width:38px;min-height:40px}
+ .hero{padding:48px 6%}
+ .hero-copy h1{font-size:clamp(34px,9vw,54px)}
+ .hero-description{font-size:13px}
+ .trust-strip{gap:8px}
+ .category-editorial-heading,.style-editorial-heading{align-items:flex-start}
+ .shop-toolbar{position:relative}
+ .catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .product-meta{align-items:flex-start;flex-direction:column}
+ .product-meta .add-to-cart{width:100%}
+ .cart-row{grid-template-columns:68px minmax(0,1fr) auto}
+}
+@media(max-width:390px){
+ .announcement{font-size:9px;letter-spacing:.2px}
+ .header-actions{gap:1px}
+ .header-actions .icon-button{min-width:34px;width:34px;font-size:20px}
+ .wordmark-sub{letter-spacing:3px}
+ .catalog-filters{grid-template-columns:1fr}
+ .product-grid{gap:10px}
+ .product-info{padding:10px}
+ .product-title-button{font-size:12px}
+ .product-meta .add-to-cart{font-size:11px}
+}
+@media(hover:none){
+ .category-feature:hover,.style-editorial-card:hover,.product-card:hover{transform:none;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .site-header,.product-card,.category-feature,.style-editorial-card{transition:none!important}
+}
