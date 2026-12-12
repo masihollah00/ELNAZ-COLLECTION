@@ -1,5 +1,6 @@
 import json
 import unittest
+from datetime import datetime, timezone
 
 from app import app, db, Product, Coupon, Order, LoyaltyAccount, ReturnRequest, OrderStatusEvent, SupportTicket, SupportMessage, ProductReview
 
@@ -478,6 +479,51 @@ class StoreApiTests(unittest.TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
+
+    def test_admin_order_filters_dates_sort_and_filtered_csv(self):
+        rows = [
+            Order(order_number="ELN-OLD-001", customer_name="مشتری قدیمی",
+                  phone="09121111111", province="تهران", city="تهران",
+                  address="نشانی یک", postal_code="1111111111",
+                  items_json="[]", total_toman=100000, subtotal_toman=100000,
+                  discount_toman=0, shipping_toman=0, status="pending",
+                  created_at=datetime(2026, 2, 1, 10, 0, tzinfo=timezone.utc)),
+            Order(order_number="ELN-NEW-002", customer_name="مشتری جدید",
+                  phone="09122222222", province="البرز", city="کرج",
+                  address="نشانی دو", postal_code="2222222222",
+                  items_json="[]", total_toman=250000, subtotal_toman=270000,
+                  discount_toman=20000, shipping_toman=0, status="preparing",
+                  created_at=datetime(2026, 2, 3, 10, 0, tzinfo=timezone.utc)),
+            Order(order_number="ELN-NEW-003", customer_name="مشتری سوم",
+                  phone="09123333333", province="تهران", city="تهران",
+                  address="نشانی سه", postal_code="3333333333",
+                  items_json="[]", total_toman=180000, subtotal_toman=180000,
+                  discount_toman=0, shipping_toman=0, status="pending",
+                  created_at=datetime(2026, 2, 4, 10, 0, tzinfo=timezone.utc)),
+        ]
+        db.session.add_all(rows)
+        db.session.commit()
+        with self.client.session_transaction() as session:
+            session["owner_authenticated"] = True
+            session["_csrf"] = "admin-orders-filter-csrf"
+
+        response = self.client.get(
+            "/admin/orders?q=کرج&date_from=2026-02-02&date_to=2026-02-03&sort=highest"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"ELN-NEW-002", response.data)
+        self.assertNotIn(b"ELN-OLD-001", response.data)
+        self.assertIn("مجموع مبلغ سفارش‌ها".encode(), response.data)
+        self.assertIn("هزینه ارسال".encode(), response.data)
+
+        exported = self.client.get(
+            "/admin/orders/export.csv?q=کرج&date_from=2026-02-02&date_to=2026-02-03&sort=highest"
+        )
+        self.assertEqual(exported.status_code, 200)
+        self.assertIn(b"ELN-NEW-002", exported.data)
+        self.assertNotIn(b"ELN-NEW-003", exported.data)
+        self.assertIn(b"subtotal_toman", exported.data)
+        self.assertIn(b"discount_toman", exported.data)
 
     def test_customer_center_page_renders(self):
         response = self.client.get("/customer")
