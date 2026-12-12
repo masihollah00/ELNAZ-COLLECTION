@@ -21,6 +21,7 @@ This document distinguishes implemented code from external setup and live-produc
 - [x] Manual JSON database backup endpoint.
 - [x] Audit log, login throttling, CSRF, secure cookies and security response headers.
 - [x] Warning when at least three failed admin logins are logged in one hour.
+- [x] Owner-only audit CSV export with time ranges, row cap, no-store headers, and spreadsheet formula neutralization.
 - [x] Sitemap, robots rules and product SEO metadata.
 - [x] Unified premium styling linked across public pages and private admin pages.
 
