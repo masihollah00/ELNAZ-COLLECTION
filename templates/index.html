@@ -25,7 +25,7 @@
       <a href="#shop" data-category="hair_accessories">اکسسوری مو</a>
       <a href="#story">داستان ما</a><a href="/size-guide">راهنمای سایز</a><a href="/customer">مرکز مشتریان</a>
     </nav>
-    <a class="wordmark" href="#" aria-label="صفحه اصلی Elnaz Collection">
+    <a class="wordmark" href="#" aria-label="صفحه اصلی Elnaz Collection"><img class="brand-logo-image" src="{{ url_for('static', filename='images/elnaz-original-logo.webp') }}" alt="لوگوی اصلی الناز کالکشن">
       <span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span>
     </a>
     <div class="header-actions">
@@ -55,6 +55,7 @@
       <div class="hero-stage" aria-label="ویترین منتخب الناز کالکشن">
         <div class="hero-stage-top"><span>THE COLLECTION / 2026</span><span>VOL. 01</span></div>
         <div class="hero-stage-inner">
+          <img class="hero-campaign-image" src="{{ url_for('static', filename='images/elnaz-hero-campaign.webp') }}" alt="کمپین تصویری ELNAZ COLLECTION" fetchpriority="high">
           <div class="hero-visual-fallback" id="heroVisualFallback" aria-hidden="true">
             <span class="hero-fallback-orbit orbit-a"></span><span class="hero-fallback-orbit orbit-b"></span>
             <span class="hero-fallback-sculpture sculpture-a"></span><span class="hero-fallback-sculpture sculpture-b"></span>
@@ -144,7 +145,7 @@
  </main>
 
   <footer class="site-footer">
-    <div class="footer-brand"><a class="wordmark footer-wordmark" href="#"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><p>انتخاب تو، امضای استایل توست.</p></div>
+    <div class="footer-brand"><a class="wordmark footer-wordmark" href="#"><img class="brand-logo-image" src="{{ url_for('static', filename='images/elnaz-original-logo.webp') }}" alt="لوگوی اصلی الناز کالکشن"><span class="wordmark-main">ELNAZ</span><span class="wordmark-sub">COLLECTION</span></a><p>انتخاب تو، امضای استایل توست.</p></div>
     <div><b>راهنمای خرید</b><a href="#shop">مجموعه‌ها</a><button type="button" class="footer-action" id="trackOrderOpen">پیگیری سفارش</button><a href="/pages/shipping">روش‌های ارسال</a><a href="/pages/returns">بازگشت و تعویض</a><a href="/size-guide">راهنمای انتخاب سایز</a><a href="/support">مرکز پشتیبانی مشتریان</a><a href="/customer">فضای مشتری</a></div>
     <div><b>ارتباط با ما</b><a href="/pages/about">درباره ما</a><a href="/pages/privacy">حریم خصوصی</a><a href="/pages/terms">شرایط استفاده</a><a href="https://www.instagram.com/elnazcollection.ir/" target="_blank" rel="noopener noreferrer" aria-label="پشتیبانی و صفحه اینستاگرام الناز کالکشن">پشتیبانی در اینستاگرام ↗</a></div>
     <div class="footer-bottom"><span>© <span id="year"></span> ELNAZ COLLECTION · تمام حقوق محفوظ است.</span><span>DESIGNED WITH INTENTION</span></div>
