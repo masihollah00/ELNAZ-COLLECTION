@@ -982,6 +982,115 @@ def admin_order_status(order_id):
     return redirect(url_for("admin_orders"))
 
 
+@app.get("/admin/customers")
+@owner_required
+def admin_customers():
+    grouped = {}
+    for order in Order.query.order_by(Order.created_at.desc()).all():
+        row = grouped.setdefault(order.phone, {
+            "phone": order.phone, "name": order.customer_name,
+            "orders": 0, "spent": 0, "last_order": order.created_at,
+            "delivered": 0, "cancelled": 0,
+        })
+        row["orders"] += 1
+        if order.status != "cancelled":
+            row["spent"] += int(order.total_toman or 0)
+        if order.status == "delivered":
+            row["delivered"] += 1
+        if order.status == "cancelled":
+            row["cancelled"] += 1
+        if order.created_at and (not row["last_order"] or order.created_at > row["last_order"]):
+            row["last_order"] = order.created_at
+        if order.customer_name:
+            row["name"] = order.customer_name
+
+    for account in LoyaltyAccount.query.all():
+        row = grouped.setdefault(account.phone, {
+            "phone": account.phone, "name": account.customer_name,
+            "orders": 0, "spent": 0, "last_order": None,
+            "delivered": 0, "cancelled": 0,
+        })
+        if account.customer_name:
+            row["name"] = account.customer_name
+        row["points"] = account.points
+        row["lifetime_points"] = account.lifetime_points
+
+    for row in grouped.values():
+        row.setdefault("points", 0)
+        row.setdefault("lifetime_points", 0)
+
+    query = request.args.get("q", "").strip()[:100]
+    if query:
+        needle = normalize_digits(query).casefold()
+        grouped_rows = [r for r in grouped.values()
+                        if needle in normalize_digits(r["phone"]).casefold()
+                        or needle in str(r["name"]).casefold()]
+    else:
+        grouped_rows = list(grouped.values())
+    grouped_rows.sort(key=lambda r: (r["last_order"] or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)
+
+    if request.args.get("export") == "csv":
+        output = io.StringIO()
+        output.write("\\ufeff")
+        writer = csv.writer(output)
+        writer.writerow(["customer_name", "phone", "orders", "valid_spend_toman",
+                         "delivered_orders", "cancelled_orders", "points", "lifetime_points"])
+        for row in grouped_rows:
+            writer.writerow([row["name"], row["phone"], row["orders"], row["spent"],
+                             row["delivered"], row["cancelled"], row["points"], row["lifetime_points"]])
+        from flask import Response
+        return Response(output.getvalue(), mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=elnaz-customers.csv"})
+
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = 25
+    total = len(grouped_rows)
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = min(page, pages)
+    visible = grouped_rows[(page - 1) * per_page:page * per_page]
+    return render_template("admin_customers.html", customers=visible, q=query,
+                           page=page, pages=pages, total=total,
+                           total_spend=sum(r["spent"] for r in grouped.values()),
+                           total_points=sum(r["points"] for r in grouped.values()))
+
+
+@app.get("/admin/customers/<int:account_id>")
+@owner_required
+def admin_customer_detail(account_id):
+    account = db.session.get(LoyaltyAccount, account_id)
+    if not account:
+        abort(404)
+    orders = Order.query.filter_by(phone=account.phone).order_by(Order.created_at.desc()).limit(100).all()
+    return render_template("admin_customer_detail.html", account=account, orders=orders)
+
+
+@app.post("/admin/customers/<int:account_id>/points")
+@owner_required
+def admin_customer_points(account_id):
+    account = db.session.get(LoyaltyAccount, account_id)
+    if not account:
+        abort(404)
+    try:
+        delta = int(normalize_digits(request.form.get("delta", "")))
+        reason = str(request.form.get("reason", "")).strip()
+        if delta == 0 or abs(delta) > 1000000:
+            raise ValueError("مقدار امتیاز باید غیرصفر و حداکثر یک میلیون باشد.")
+        if len(reason) < 4 or len(reason) > 240:
+            raise ValueError("دلیل تغییر امتیاز را بین ۴ تا ۲۴۰ نویسه وارد کنید.")
+        if account.points + delta < 0:
+            raise ValueError("موجودی امتیاز مشتری نمی‌تواند منفی شود.")
+        account.points += delta
+        account.updated_at = datetime.now(timezone.utc)
+        db.session.commit()
+        write_audit("loyalty_points_adjusted", "loyalty_account", account.id,
+                    f"phone={account.phone}; delta={delta}; reason={reason}")
+        flash("امتیاز مشتری با موفقیت به‌روزرسانی شد.", "success")
+    except (ValueError, TypeError) as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+    return redirect(url_for("admin_customer_detail", account_id=account.id))
+
+
 @app.get("/admin/coupons")
 @owner_required
 def admin_coupons():
