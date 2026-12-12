@@ -644,7 +644,7 @@ def admin_analytics():
 
     if request.args.get("export") == "csv":
         output = io.StringIO()
-        output.write("\\ufeff")
+        output.write("\ufeff")
         writer = csv.writer(output)
         writer.writerow(["date_utc", "order_number", "customer", "status", "total_toman"])
         for order in valid_orders:
