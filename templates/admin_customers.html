@@ -1,0 +1,18 @@
+{% extends "admin_base.html" %}
+{% block title %}مدیریت مشتریان{% endblock %}
+{% block content %}
+<div class="page-head crm-head"><div><p class="eyebrow">CUSTOMER RELATIONSHIP · ELNAZ</p><h1>مرکز مشتریان</h1><p class="muted">سوابق خرید و امتیاز وفاداری بر اساس سفارش‌های واقعی</p></div><a class="crm-export" href="{{ url_for('admin_customers', q=q, export='csv') }}">خروجی مشتریان CSV ↓</a></div>
+<section class="crm-summary">
+ <article><span>تعداد مشتریان</span><strong>{{ total }}</strong></article>
+ <article><span>مجموع خرید معتبر</span><strong>{{ "{:,}".format(total_spend) }}</strong><small>تومان · سفارش‌های لغونشده</small></article>
+ <article><span>امتیازهای موجود</span><strong>{{ "{:,}".format(total_points) }}</strong><small>مجموع موجودی باشگاه مشتریان</small></article>
+</section>
+<section class="panel crm-search-panel"><form method="get" class="crm-search"><label>جست‌وجوی نام یا شماره تماس<input type="search" name="q" value="{{ q }}" placeholder="نام مشتری یا شماره تماس"></label><button class="primary">جست‌وجو</button>{% if q %}<a href="{{ url_for('admin_customers') }}">پاک‌کردن فیلتر</a>{% endif %}</form></section>
+<section class="panel crm-list-panel"><div class="crm-list-heading"><div><p class="eyebrow">CUSTOMER DIRECTORY</p><h2>فهرست مشتریان</h2></div><small>{{ total }} مشتری</small></div>
+<div class="table-wrap"><table class="crm-table"><thead><tr><th>مشتری</th><th>شماره تماس</th><th>سفارش‌ها</th><th>خرید معتبر</th><th>امتیاز</th><th>آخرین سفارش</th><th></th></tr></thead><tbody>
+{% for customer in customers %}<tr><td><b>{{ customer.name or "مشتری" }}</b></td><td dir="ltr">{{ customer.phone }}</td><td>{{ customer.orders }}</td><td class="crm-money">{{ "{:,}".format(customer.spent) }} تومان</td><td>{{ "{:,}".format(customer.points) }}</td><td>{% if customer.last_order %}{{ customer.last_order.strftime("%Y-%m-%d") }}{% else %}—{% endif %}</td><td><a class="crm-detail-link" href="{{ url_for('admin_customer_detail', phone=customer.phone) }}">پرونده مشتری ←</a></td></tr>
+{% else %}<tr><td colspan="7" class="crm-empty">مشتری‌ای با این مشخصات پیدا نشد.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if pages > 1 %}<nav class="admin-pagination">{% if page > 1 %}<a href="{{ url_for('admin_customers',q=q,page=page-1) }}">قبلی</a>{% endif %}<span>صفحه {{ page }} از {{ pages }}</span>{% if page < pages %}<a href="{{ url_for('admin_customers',q=q,page=page+1) }}">بعدی</a>{% endif %}</nav>{% endif %}
+</section>
+{% endblock %}
