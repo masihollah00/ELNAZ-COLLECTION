@@ -1,18 +1,32 @@
-{% extends "admin_base.html" %}{% block title %}کدهای تخفیف{% endblock %}{% block content %}
-<div class="page-head"><div><p class="eyebrow">PROMOTIONS</p><h1>مدیریت کدهای تخفیف</h1><p class="muted">ساخت کد درصدی یا مبلغ ثابت با محدودیت مصرف و حداقل سبد خرید</p></div></div>
-<section class="panel"><h2>ساخت یا به‌روزرسانی کد</h2><form method="post" action="{{url_for('admin_coupon_save')}}" class="product-form">
+{% extends "admin_base.html" %}
+{% block title %}کدهای تخفیف{% endblock %}
+{% block content %}
+<div class="page-head admin-coupons-head"><div><p class="eyebrow">PROMOTIONS · ELNAZ COLLECTION</p><h1>مرکز مدیریت تخفیف‌ها</h1><p class="muted">ساخت کمپین، کنترل اعتبار و مدیریت کدهای تبلیغاتی فروشگاه</p></div><span class="admin-store-link">PROMOTION CONTROL <span>✦</span></span></div>
+<section class="coupon-overview"><article><span>کل کدها</span><b>{{coupons|length}}</b></article><article><span>کدهای فعال</span><b>{{coupons|selectattr('is_active')|list|length}}</b></article><article><span>کدهای غیرفعال</span><b>{{coupons|rejectattr('is_active')|list|length}}</b></article></section>
+<section class="panel coupon-editor">
+<div class="admin-panel-heading"><div><p class="eyebrow">{% if edit_coupon %}EDIT PROMOTION{% else %}CREATE PROMOTION{% endif %}</p><h2>{% if edit_coupon %}ویرایش کد {{edit_coupon.code}}{% else %}تعریف کد تخفیف جدید{% endif %}</h2><p class="muted">برای ویرایش، گزینه «ویرایش» را در کارت هر کد انتخاب کنید.</p></div>{% if edit_coupon %}<a class="coupon-cancel-edit" href="{{url_for('admin_coupons')}}">لغو ویرایش ×</a>{% endif %}</div>
+<form method="post" action="{{url_for('admin_coupon_save')}}" class="coupon-form">
 <input type="hidden" name="_csrf" value="{{csrf_token()}}">
-<label>کد تخفیف<input name="code" required maxlength="40" placeholder="WELCOME10" style="text-transform:uppercase"></label>
-<label>نوع تخفیف<select name="discount_type"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></label>
-<label>مقدار تخفیف<input name="discount_value" type="number" min="1" required></label>
-<label>حداقل مبلغ سبد (تومان)<input name="minimum_subtotal_toman" type="number" min="0" value="0"></label>
-<label>سقف تخفیف (تومان)<input name="maximum_discount_toman" type="number" min="0"></label>
-<label>حداکثر دفعات استفاده کل<input name="max_uses" type="number" min="1" placeholder="بدون محدودیت"></label>
-<label>سقف استفاده هر شماره<input name="per_phone_limit" type="number" min="1" value="1"></label>
-<label>شروع اعتبار (اختیاری)<input name="starts_at" type="datetime-local"></label>
-<label>پایان اعتبار (اختیاری)<input name="expires_at" type="datetime-local"></label>
-<label class="check"><input type="checkbox" name="is_active" checked> فعال باشد</label>
-<button class="primary wide" type="submit">ذخیره کد تخفیف</button></form></section>
-<section class="panel"><h2>کدهای ثبت‌شده</h2><div class="table-wrap"><table><thead><tr><th>کد</th><th>تخفیف</th><th>حداقل سبد</th><th>مصرف</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
-{% for c in coupons %}<tr><td><b>{{c.code}}</b></td><td>{{c.discount_value}}{% if c.discount_type=='percent' %}٪{% else %} تومان{% endif %}</td><td>{{"{:,}".format(c.minimum_subtotal_toman)}}</td><td>{{c.used_count}}{% if c.max_uses %} / {{c.max_uses}}{% else %} / نامحدود{% endif %}</td><td>{{'فعال' if c.is_active else 'غیرفعال'}}</td><td><form method="post" action="{{url_for('admin_coupon_toggle',coupon_id=c.id)}}"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="primary" type="submit">{{'غیرفعال‌سازی' if c.is_active else 'فعال‌سازی'}}</button></form></td></tr>{% else %}<tr><td colspan="6">هنوز کدی ساخته نشده است.</td></tr>{% endfor %}
-</tbody></table></div></section>{% endblock %}
+<label>کد تخفیف<input name="code" required maxlength="40" value="{{edit_coupon.code if edit_coupon else ''}}" placeholder="WELCOME10" style="text-transform:uppercase" autocomplete="off"></label>
+<label>نوع تخفیف<select name="discount_type"><option value="percent" {% if edit_coupon and edit_coupon.discount_type=='percent' %}selected{% endif %}>درصدی</option><option value="fixed" {% if edit_coupon and edit_coupon.discount_type=='fixed' %}selected{% endif %}>مبلغ ثابت (تومان)</option></select></label>
+<label>مقدار تخفیف<input name="discount_value" type="number" min="1" required value="{{edit_coupon.discount_value if edit_coupon else ''}}" placeholder="مثلاً ۱۵"></label>
+<label>حداقل مبلغ سبد (تومان)<input name="minimum_subtotal_toman" type="number" min="0" value="{{edit_coupon.minimum_subtotal_toman if edit_coupon else 0}}"></label>
+<label>سقف تخفیف (تومان)<input name="maximum_discount_toman" type="number" min="0" value="{{edit_coupon.maximum_discount_toman if edit_coupon and edit_coupon.maximum_discount_toman is not none else ''}}" placeholder="بدون سقف"></label>
+<label>حداکثر دفعات استفاده کل<input name="max_uses" type="number" min="1" value="{{edit_coupon.max_uses if edit_coupon and edit_coupon.max_uses is not none else ''}}" placeholder="بدون محدودیت"></label>
+<label>سقف استفاده هر شماره<input name="per_phone_limit" type="number" min="1" value="{{edit_coupon.per_phone_limit if edit_coupon else 1}}"></label>
+<label>شروع اعتبار<input name="starts_at" type="datetime-local" value="{{edit_coupon.starts_at.strftime('%Y-%m-%dT%H:%M') if edit_coupon and edit_coupon.starts_at else ''}}"></label>
+<label>پایان اعتبار<input name="expires_at" type="datetime-local" value="{{edit_coupon.expires_at.strftime('%Y-%m-%dT%H:%M') if edit_coupon and edit_coupon.expires_at else ''}}"></label>
+<label class="coupon-active-check"><input type="checkbox" name="is_active" {% if not edit_coupon or edit_coupon.is_active %}checked{% endif %}> کد پس از ذخیره فعال باشد</label>
+<button class="primary coupon-save-button" type="submit">{% if edit_coupon %}ذخیره تغییرات کد{% else %}ایجاد کد تخفیف{% endif %}</button>
+</form><p class="coupon-form-note">تغییر مشخصات یک کد، همان کد را به‌روزرسانی می‌کند و سابقه تعداد استفاده آن حفظ می‌شود.</p></section>
+<div class="section-head admin-section-heading"><div><p class="eyebrow">PROMOTION LIBRARY</p><h2>کدهای ثبت‌شده</h2></div><span class="muted">{{coupons|length}} کد در سامانه</span></div>
+<div class="coupon-list">{% for c in coupons %}
+<article class="coupon-card"><header><div><span class="coupon-card-label">PROMO CODE</span><b class="coupon-code">{{c.code}}</b></div><span class="coupon-state {{'coupon-state-on' if c.is_active else 'coupon-state-off'}}">{{'فعال' if c.is_active else 'غیرفعال'}}</span></header>
+<div class="coupon-value">{{c.discount_value}}<small>{% if c.discount_type=='percent' %}٪ تخفیف{% else %}تومان تخفیف{% endif %}</small></div>
+<div class="coupon-meta"><span>حداقل سبد</span><b>{{"{:,}".format(c.minimum_subtotal_toman)}} تومان</b></div>
+<div class="coupon-meta"><span>میزان استفاده</span><b>{{c.used_count}} از {{c.max_uses if c.max_uses else 'نامحدود'}}</b></div>
+<div class="coupon-meta"><span>محدودیت هر شماره</span><b>{{c.per_phone_limit}} بار</b></div>
+<div class="coupon-meta"><span>اعتبار</span><b>{% if c.starts_at %}از {{c.starts_at.strftime('%Y/%m/%d %H:%M')}}{% else %}بدون شروع زمان‌بندی‌شده{% endif %}{% if c.expires_at %}<br>تا {{c.expires_at.strftime('%Y/%m/%d %H:%M')}}{% endif %}</b></div>
+<footer><a class="coupon-edit-link" href="{{url_for('admin_coupons',edit=c.id)}}">ویرایش مشخصات</a><form method="post" action="{{url_for('admin_coupon_toggle',coupon_id=c.id)}}"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="{{'coupon-disable-button' if c.is_active else 'coupon-enable-button'}}" type="submit">{{'غیرفعال‌سازی' if c.is_active else 'فعال‌سازی'}}</button></form></footer></article>
+{% else %}<div class="admin-orders-empty"><span>EC</span><b>هنوز کد تخفیفی ثبت نشده است</b><p>از فرم بالا اولین کد تخفیف فروشگاه را ایجاد کنید.</p></div>{% endfor %}</div>
+{% endblock %}
