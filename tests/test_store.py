@@ -1291,6 +1291,33 @@ class BackupRestoreRegressionTests(unittest.TestCase):
         self.assertEqual(restored.stock_quantity, 7)
         self.assertIn("بازیابی نسخه پشتیبان با موفقیت".encode(), response.data)
 
+
+    def test_backup_restore_rejects_missing_columns_without_deleting_live_data(self):
+        import json
+        from app import Product
+        product = Product(sku="KEEP-STRICT", slug="keep-strict", title="محصول فعلی",
+                          category="women", description="", price_toman=2000,
+                          stock_quantity=4, is_active=True)
+        db.session.add(product)
+        db.session.commit()
+        snapshot_response = self.client.get("/admin/backup")
+        payload = json.loads(snapshot_response.data.decode("utf-8"))
+        product_table = Product.__table__.name
+        payload["tables"][product_table][0].pop("title", None)
+        response = self.client.post(
+            "/admin/backup/restore",
+            data={
+                "_csrf": "restore-test-csrf",
+                "confirm_restore": "بازیابی کامل پایگاه داده",
+                "backup_file": (self.io.BytesIO(json.dumps(payload).encode("utf-8")), "partial.json"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(Product.query.filter_by(sku="KEEP-STRICT").first())
+        self.assertIn("ستون‌های فعلی یکسان نیست".encode(), response.data)
+
     def test_invalid_backup_does_not_change_existing_records(self):
         from app import Product
         product = Product(sku="KEEP-1", slug="keep-one", title="باقی بماند",
